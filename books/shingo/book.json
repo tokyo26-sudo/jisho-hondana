@@ -1,0 +1,17 @@
+{
+ "id": "shingo",
+ "key": "shingo",
+ "title": "新らしい言葉は何んでもわかる",
+ "short": "新らしい言葉",
+ "author": "新語研究會編",
+ "year": "大正十五年（1926）",
+ "sub": "大正十五年・新語硏究會編",
+ "pid": "915248",
+ "komaN": 216,
+ "komaDir": "books/shingo/koma/",
+ "komaCol": false,
+ "tags": true,
+ "ruby": false,
+ "color": "#6b2a2a",
+ "credit": "『新らしい言葉は何んでもわかる』大正十五年　新語硏究會編より"
+}
