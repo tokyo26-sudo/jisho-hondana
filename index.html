@@ -301,7 +301,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 .bar .tools button{position:relative;min-width:40px;padding:2px 6px;font-size:18px;line-height:1}
 .bar .tools .n:not(:empty){position:absolute;top:-5px;right:-5px;background:var(--shu);color:#fff;border-radius:9px;font:700 10px/1 sans-serif;padding:3px 4px;min-width:16px}
 .bar .tools .n::before,.bar .tools .n::after{content:none!important}
-.bar h1{display:flex;align-items:center;min-width:0}.bar h1 .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.edbadge{order:-1;margin:0 6px 0 0;flex:none;vertical-align:0}
+.bar h1{display:flex;align-items:center;min-width:0}.bar h1 .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.bar h1 .tt.toShelf{cursor:pointer}.bar h1 .tt.toShelf:hover{text-decoration:underline;text-underline-offset:4px}.edbadge{order:-1;margin:0 6px 0 0;flex:none;vertical-align:0}
 .bar .srch{display:none;width:100%}.bar.sopen .srch{display:flex}
 .bar .srch input[type=search]{flex:1;width:auto}
 .stat{display:none}#book{padding:8px;gap:10px}.page{padding:8px 12px 6px}
@@ -462,7 +462,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.8';
+const VER = '0.1.9';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1839,6 +1839,8 @@ async function loadPublished() {
 $('dl7').innerHTML = [...new Set(work.map(r => r.f[7]).filter(Boolean))].map(v => '<option value="' + esc(v) + '">').join('');
 $('verNote').textContent = 'v' + VER + (EDIT ? '（編集用）' : '');
 document.querySelector('.bar h1 .tt').textContent = BK.title;
+if (!EMBED) { const tt = document.querySelector('.bar h1 .tt'); tt.classList.add('toShelf'); tt.title = '辞書の本棚へもどる'; tt.setAttribute('role', 'link'); tt.tabIndex = 0;
+  const go = () => { location.href = './'; }; tt.onclick = go; tt.onkeydown = e => { if (e.key === 'Enter') go(); }; }
 document.querySelector('.bar h1 small').textContent = BK.sub + (EDIT ? ' ― 編集用' : ' ― 縦書きビュワー');
 if (!BK.tags) {                                          // ジャンルなどのタグがない本
   for (const id of ['fg', 'ft', 'fn']) { $(id).hidden = true; const l = document.querySelector('label[for="' + id + '"]'); if (l) l.hidden = true; }
