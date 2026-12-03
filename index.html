@@ -212,6 +212,10 @@ body:not(.view) .bar button.pub:hover{background:#fff}
 .e{overflow-wrap:anywhere}
 #tsProg{position:fixed;left:12px;bottom:10px;z-index:20;background:rgba(20,17,13,.82);color:#efe6cf;font:12px/1.4 sans-serif;padding:4px 12px;border-radius:12px;display:none;pointer-events:none}
 #tsProg.on{display:block}
+#q.kumi{background-image:linear-gradient(90deg,color-mix(in srgb,var(--shu,#a33) 55%,transparent) var(--pc,0%),transparent var(--pc,0%));cursor:progress}
+#q.kumi::placeholder{color:inherit;opacity:1}
+#q.kumi{font-size:13px}
+#qwait{font-size:12px;opacity:.9;white-space:nowrap}
 .bk{position:relative;width:132px;height:88px;perspective:520px}
 .bk .pg,.bk .lf{position:absolute;top:0;width:50%;height:100%;background:var(--paper);border:1.5px solid var(--ink);box-sizing:border-box}
 .bk .pl{left:0;border-radius:4px 0 0 4px}.bk .pr{right:0;border-radius:0 4px 4px 0}
@@ -328,7 +332,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
     <input type="search" id="q" placeholder="検索（旧字・新字どちらでも）" aria-label="検索">
     <label><input type="checkbox" id="qx">解説も</label>
     <button id="qp" title="前の候補" disabled>前 ▶</button><button id="qn" title="次の候補" disabled>◀ 次</button>
-    <span id="qc" class="note" style="color:inherit;opacity:.8"></span>
+    <span id="qc" class="note" style="color:inherit;opacity:.8"></span><span id="qwait" hidden>組みおわったら検索できます</span>
   </div>
   <div class="grp tools">
     <button id="bQ" aria-label="検索">🔍</button><button id="bFs" aria-label="付箋"><span class="ic">🔖</span><span class="lb">付箋</span><span class="n" id="fsN"></span></button><button id="bSet" aria-label="設定"><span class="ic">⚙️</span><span class="lb">設定</span></button><button id="bMore" aria-label="しぼりこみ"><span class="ic">☰</span><span class="lb">しぼりこみ</span><span class="n" id="fltN"></span></button><input type="file" id="fsFile" accept=".json,application/json" hidden>
@@ -447,7 +451,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 
 <script>
 main: {
-const BOOKS = {"shingo": {"id": "shingo", "key": "shingo", "title": "新らしい言葉は何んでもわかる", "short": "新らしい言葉", "author": "新語研究會編", "year": "大正十五年（1926）", "sub": "大正十五年・新語硏究會編", "pid": "915248", "komaN": 216, "komaDir": "books/shingo/koma/", "komaCol": false, "tags": true, "ruby": false, "color": "#6b2a2a", "credit": "『新らしい言葉は何んでもわかる』大正十五年　新語硏究會編より", "words": "3440語"}, "izumi": {"id": "izumi", "key": "izumi", "title": "新しきことばの泉", "short": "新しきことばの泉", "author": "小林花眠編著", "year": "大正十年（1921）", "sub": "大正十年・小林花眠編著", "pid": "958744", "komaN": 698, "komaDir": "books/izumi/koma/", "komaCol": true, "bodyFrom": 11, "bodyTo": 696, "iiif": false, "tags": true, "ruby": true, "color": "#23475e", "extra": [{"name": "本の言語表示", "short": "本の言語"}, {"name": "本の分野表示", "short": "本の分野"}], "credit": "『新しきことばの泉』大正十年　小林花眠編著より", "tobira": {"tate": true, "topSmall": ["東京帝國大學教授", "文學博士"], "top": "芳賀矢一校序", "author": "小林花眠編著", "big": "新しきことばの泉", "font": "Yuji+Syuku", "pubSmall": "東京", "pub": "博進館發行"}, "jo": [], "oku": "<div class=\"okbox\"><div class=\"dates\">大正十年十二月十日印刷<br>大正十年十二月十五日發行</div><div class=\"fuk\">不許<br>複製</div><div class=\"ttl\">新しきことばの泉</div><div class=\"price\">【正價金四圓八拾錢】</div><div class=\"tbl\"><div class=\"r\"><span class=\"lb\">編著者</span><span class=\"ad\"></span><span class=\"nm\">小林花眠</span></div></div><div class=\"hk\">發行所</div><div class=\"hk2\"><b>博進館</b></div></div>", "pvlinks": [[1, "はじめ（1コマ〜）"], [3, "凡例（3コマ〜）"], [11, "本文の1ページ（11コマ）"], [696, "おわり（696コマ〜）"]], "about": {"teihon": "小林花眠 編著『新しきことばの泉』博進館、大正十年（一九二一）十二月十五日發行", "notes": [["本文について", "国立国会図書館のOCR（NDLOCR-Lite）で読み取った本文を、【　】の見出しで1語ずつに切り分けたものです。<b>まだ校正していません</b>。読みまちがいや、行の抜けがあります。"], ["読みがなについて", "見出しの読みがなは、底本のルビではなく、このデジタル版でプログラムが自動で付けたものです。まちがっていることがあります。並べ方とツメは、この読みで決めています。"], ["タグについて", "ジャンル・ことばのタイプ・元の言語・年代の目安・今の使われ方は、AI（Gemini）が解説を読んで付けた目安です。まちがっていることがあります。「本の言語表示」「本の分野表示」は、本文の「(英)」「英語で」「取引所の用語」などの書き方から、プログラムで拾ったものです。"], ["国会図書館で見る", "ことばカードの「国会図書館で見る」で、その語がのっているコマ（見開き）を、国立国会図書館デジタルコレクションの画面で開きます。この本の画像は、ほかのページの中には出せないためです。コマはOCRで切り分けたときのものです。"], ["奥付・序", "奥付は、読み取りがたしかな所だけを載せています。芳賀矢一の序と凡例は、まだ入れていません。"]]}, "words": "8484語"}, "genkai": {"id": "genkai", "key": "genkai", "title": "言海", "short": "言海", "author": "大槻文彦著", "year": "明治二十四年（1891）", "sub": "明治二十四年・大槻文彦著", "pid": "992954", "komaN": 644, "komaDir": "books/genkai/koma/", "komaCol": true, "bodyFrom": 70, "bodyTo": 632, "tags": false, "ruby": false, "color": "#2f4a2a", "extra": [{"name": "語種", "short": "語種"}, {"name": "品詞", "short": "品詞"}, {"name": "位相", "short": "古語・訛語"}, {"name": "段", "short": "段"}], "credit": "『言海』明治二十四年　大槻文彦著より", "tobira": {"tate": true, "topSmall": ["日本辭書"], "top": "", "author": "大槻文彦著", "big": "言海", "font": "Yuji+Syuku", "pubSmall": "東京", "pub": "大槻文彦發行"}, "jo": [], "oku": "<div class=\"okbox\"><div class=\"dates\">明治二十二年五月十五日　第一册出版<br>明治二十四年四月二十二日　第四册出版<br>明治二十四年十二月五日　第二版印刷出版</div><div class=\"fuk\">版權<br>所有</div><div class=\"ttl\">言海</div><div class=\"price\">【定價金六圓】</div><div class=\"tbl\"><div class=\"r\"><span class=\"lb\">著作兼發行者</span><span class=\"ad\">東京府士族</span><span class=\"nm\">大槻文彦</span></div><div class=\"r\"><span class=\"lb\">印刷人</span><span class=\"ad\"></span><span class=\"nm\">根岸高光</span></div></div><div class=\"hk\">印刷所</div><div class=\"hk2\"><b>秀英舍</b></div></div>", "pvlinks": [[1, "はじめ（1コマ〜）"], [3, "序・本書編纂ノ大意（3コマ〜）"], [10, "語法指南（10コマ〜）"], [70, "本文の1ページ（70コマ）"], [633, "類別表・おくがき・奥付（633コマ〜）"]], "about": {"teihon": "大槻文彦 著『言海』明治二十四年（一八九一）十二月五日 第二版（国立国会図書館デジタルコレクション pid/1902333）を読み取り、底本の画像は同じく『言海 : 日本辞書』第1-4冊（明治二十二〜二十四年、pid/992954）を見られるようにしています", "notes": [["本文について", "国立国会図書館のOCR（NDLOCR-Lite）で読み取った本文です。高い解像度の画像で読み取ったものを、前に別の画像（pid/992954）で読み取ったものと見くらべて、抜けた字を補ったり、同じ字がだぶったところを直したりしています。<b>まだ校正していません</b>。読みまちがいや、行の抜けがあります。あやしい語には「要確認」の印がついています（約8%）。"], ["見出し語・品詞など", "見出し語・漢字表記・語種・品詞・古語や訛語の印・底本のページと段は、国立国語研究所の「言海見出し語データ Ver.202510」（小野春菜・相田太一・森茂友悟・高田智和 作成、<a href=\"https://creativecommons.org/licenses/by/4.0/deed\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>）を使い、その見出しの順でOCRの本文を1語ずつに切り分けました。本文の前の「（名）」などの品詞と漢字表記も、このデータから付けています。"], ["底本のページと段", "ことばカードの「元のページ」に、底本のページと段（上段・中段・下段）、コマを出しています。ページ番号は、読み取りに使った第二版（pid/1902333）も、画像の初版（pid/992954）も同じです。"], ["元のページ", "ことばカードの「元のページ」で、その語がのっているコマ（見開き）の画像を開きます。枠はその語のあるページです。画像は、ログインしなくても見られる『言海 : 日本辞書』第1-4冊（pid/992954）です。コマ番号は言海見出し語データのものです。"], ["奥付・序", "奥付は、読み取りがたしかな所だけを載せています。序・本書編纂ノ大意・語法指南・索引指南・あとがきは、まだ入れていません。"]]}, "words": "39409語"}};
+const BOOKS = {"shingo": {"id": "shingo", "key": "shingo", "title": "新らしい言葉は何んでもわかる", "short": "新らしい言葉", "author": "新語研究會編", "year": "大正十五年（1926）", "sub": "大正十五年・新語硏究會編", "pid": "915248", "komaN": 216, "komaDir": "books/shingo/koma/", "komaCol": false, "tags": true, "ruby": false, "color": "#6b2a2a", "credit": "『新らしい言葉は何んでもわかる』大正十五年　新語硏究會編より", "words": "3440語"}, "izumi": {"id": "izumi", "key": "izumi", "title": "新しきことばの泉", "short": "新しきことばの泉", "author": "小林花眠編著", "year": "大正十年（1921）", "sub": "大正十年・小林花眠編著", "pid": "958744", "komaN": 698, "komaDir": "books/izumi/koma/", "komaCol": true, "bodyFrom": 11, "bodyTo": 696, "iiif": false, "tags": true, "ruby": true, "color": "#23475e", "extra": [{"name": "本の言語表示", "short": "本の言語"}, {"name": "本の分野表示", "short": "本の分野"}], "credit": "『新しきことばの泉』大正十年　小林花眠編著より", "tobira": {"tate": true, "topSmall": ["東京帝國大學教授", "文學博士"], "top": "芳賀矢一校序", "author": "小林花眠編著", "big": "新しきことばの泉", "font": "Yuji+Syuku", "pubSmall": "東京", "pub": "博進館發行"}, "jo": [], "oku": "<div class=\"okbox\"><div class=\"dates\">大正十年十二月十日印刷<br>大正十年十二月十五日發行</div><div class=\"fuk\">不許<br>複製</div><div class=\"ttl\">新しきことばの泉</div><div class=\"price\">【正價金四圓八拾錢】</div><div class=\"tbl\"><div class=\"r\"><span class=\"lb\">編著者</span><span class=\"ad\"></span><span class=\"nm\">小林花眠</span></div></div><div class=\"hk\">發行所</div><div class=\"hk2\"><b>博進館</b></div></div>", "pvlinks": [[1, "はじめ（1コマ〜）"], [3, "凡例（3コマ〜）"], [11, "本文の1ページ（11コマ）"], [696, "おわり（696コマ〜）"]], "about": {"teihon": "小林花眠 編著『新しきことばの泉』博進館、大正十年（一九二一）十二月十五日發行", "notes": [["本文について", "国立国会図書館のOCR（NDLOCR-Lite）で読み取った本文を、【　】の見出しで1語ずつに切り分けたものです。<b>まだ校正していません</b>。読みまちがいや、行の抜けがあります。"], ["読みがなについて", "見出しの読みがなは、底本のルビではなく、このデジタル版でプログラムが自動で付けたものです。まちがっていることがあります。並べ方とツメは、この読みで決めています。"], ["タグについて", "ジャンル・ことばのタイプ・元の言語・年代の目安・今の使われ方は、AI（Gemini）が解説を読んで付けた目安です。まちがっていることがあります。「本の言語表示」「本の分野表示」は、本文の「(英)」「英語で」「取引所の用語」などの書き方から、プログラムで拾ったものです。"], ["国会図書館で見る", "ことばカードの「国会図書館で見る」で、その語がのっているコマ（見開き）を、国立国会図書館デジタルコレクションの画面で開きます。この本の画像は、ほかのページの中には出せないためです。コマはOCRで切り分けたときのものです。"], ["奥付・序", "奥付は、読み取りがたしかな所だけを載せています。芳賀矢一の序と凡例は、まだ入れていません。"]]}, "words": "8484語"}, "genkai": {"id": "genkai", "key": "genkai", "title": "言海", "short": "言海", "author": "大槻文彦著", "year": "明治二十二〜二十四年（1889〜91）", "sub": "明治二十二〜二十四年・大槻文彦著", "pid": "992954", "komaN": 644, "komaDir": "books/genkai/koma/", "komaCol": true, "bodyFrom": 70, "bodyTo": 632, "tags": false, "ruby": false, "color": "#2f4a2a", "extra": [{"name": "語種", "short": "語種"}, {"name": "品詞", "short": "品詞"}, {"name": "位相", "short": "古語・訛語"}, {"name": "段", "short": "段"}], "credit": "『言海』明治二十二〜二十四年　大槻文彦著より", "tobira": {"tate": true, "topSmall": ["日本辭書"], "top": "", "author": "大槻文彦著", "big": "言海", "font": "Yuji+Syuku", "pubSmall": "東京", "pub": "大槻文彦發行"}, "jo": [], "oku": "<div class=\"okbox\"><div class=\"dates\">第一册　明治二十二年五月十五日出版<br>第二册　同二十二年十月三十一日出版<br>第三册　同二十三年五月三十一日出版<br>第四册　同二十四年四月二十二日出版</div><div class=\"fuk\">版權<br>所有</div><div class=\"ttl\">言海</div><div class=\"price\">【定價金六圓】</div><div class=\"tbl\"><div class=\"r\"><span class=\"lb\">著作兼發行者</span><span class=\"ad\">東京府士族</span><span class=\"nm\">大槻文彦</span></div><div class=\"r\"><span class=\"lb\">印刷</span><span class=\"ad\"></span><span class=\"nm\">印刷局</span></div><div class=\"r\"><span class=\"lb\">賣捌所</span><span class=\"ad\">東京日本橋通四町目</span><span class=\"nm\">牧野善兵衞</span></div><div class=\"r\"><span class=\"lb\">同</span><span class=\"ad\">同通貳町目</span><span class=\"nm\">小林新兵衞</span></div><div class=\"r\"><span class=\"lb\">同</span><span class=\"ad\">大阪心齋橋通北久寳寺町</span><span class=\"nm\">三木佐助</span></div></div><div class=\"hk\">發行者</div><div class=\"hk2\"><b>大槻文彦</b></div></div>", "pvlinks": [[1, "はじめ（1コマ〜）"], [3, "序・本書編纂ノ大意（3コマ〜）"], [10, "語法指南（10コマ〜）"], [70, "本文の1ページ（70コマ）"], [633, "類別表・おくがき・奥付（633コマ〜）"]], "about": {"teihon": "大槻文彦 著『言海 : 日本辞書』第1-4冊、明治二十二〜二十四年（一八八九〜一八九一）初版（国立国会図書館デジタルコレクション pid/992954）", "notes": [["本文について", "初版の画像（pid/992954）を国立国会図書館のOCR（NDLOCR-Lite）で読み取った本文です。同じ字がだぶったところや、活用の表のくずれは、プログラムで直しています。<b>まだ校正していません</b>。読みまちがいや、行の抜けがあります。第二版（明治二十四年十二月、pid/1902333）を別に読み取ったものとくらべて、大きくちがう語などに「要確認」の印をつけています（約10%）。第二版の字は本文には入れていません。"], ["見出し語・品詞など", "見出し語・漢字表記・語種・品詞・古語や訛語の印・底本のページと段は、国立国語研究所の「言海見出し語データ Ver.202510」（小野春菜・相田太一・森茂友悟・高田智和 作成、<a href=\"https://creativecommons.org/licenses/by/4.0/deed\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>）を使い、その見出しの順でOCRの本文を1語ずつに切り分けました。本文の前の「（名）」などの品詞と漢字表記も、このデータから付けています。"], ["底本のページと段", "ことばカードの「元のページ」に、底本のページと段（上段・中段・下段）、コマを出しています。ページは初版のページです。"], ["元のページ", "ことばカードの「元のページ」で、その語がのっているコマ（見開き）の画像を開きます。枠はその語のあるページです。画像は、ログインしなくても見られる『言海 : 日本辞書』第1-4冊（pid/992954）です。コマ番号は言海見出し語データのものです。"], ["奥付・序", "奥付は、読み取りがたしかな所だけを載せています。序・本書編纂ノ大意・語法指南・索引指南・あとがきは、まだ入れていません。"]]}, "words": "39409語"}};
 const EMBED = '';
 const BID = EMBED || new URLSearchParams(location.search).get('book') || '';
 const BK = BOOKS[BID] || null;
@@ -462,7 +466,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.13';
+const VER = '0.1.15';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -701,6 +705,14 @@ function mkPage(W, H, cols) {
    B：開きたいページができたらすぐ見せて、残りは裏で少しずつ組む
    C：組んだ結果（ページの切れ目）を条件ごとにおぼえておき、同じ条件なら測らずに並べる */
 const LST = EDIT ? BK.key + '-pages-edit-v1' : BK.key + '-pages-v1';
+const Q0 = $('q').placeholder;
+function kumiUI(on, pc, txt) {   // 組んでいるあいだの検索窓
+  const q = $('q'), b = $('bQ');
+  if (on) { q.readOnly = true; q.classList.add('kumi'); q.style.setProperty('--pc', (pc || 0) + '%'); q.placeholder = txt || '組んでいます…'; b.textContent = '🔍' + (pc ? ' ' + pc + '%' : '…'); }
+  else { q.readOnly = false; q.classList.remove('kumi'); q.style.removeProperty('--pc'); q.placeholder = Q0; b.textContent = '🔍'; $('qwait').hidden = true; }
+}
+let qwT;
+for (const ev of ['pointerdown', 'focus']) $('q').addEventListener(ev, () => { if (!$('q').readOnly) return; $('qwait').hidden = false; clearTimeout(qwT); qwT = setTimeout(() => { $('qwait').hidden = true; }, 2500); });
 let firstTs = true, tsJob = 0, building = false, pendJump = null, lastTS = null, touchedTs = false;
 for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart']) document.addEventListener(ev, () => { touchedTs = true; }, {capture: true, passive: true});
 const strHash = t => { let h = 0x811c9dc5; for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
@@ -712,7 +724,7 @@ function tsCache(key, breaks) {
   try { localStorage.setItem(LST, JSON.stringify(m)); } catch (e) { try { localStorage.removeItem(LST); } catch (e2) {} }
 }
 function typeset(keepId, noCache) {
-  const job = ++tsJob; building = true; pendJump = null; touchedTs = false; document.documentElement.dataset.kumi = '1'; $('tsProg').classList.remove('on');
+  const job = ++tsJob; building = true; pendJump = null; touchedTs = false; document.documentElement.dataset.kumi = '1'; $('tsProg').classList.remove('on'); kumiUI(true, 0);
   $('busy').classList.add('on'); $('bks').textContent = (firstTs ? '3/3 ' : '') + '組んでいます'; firstTs = false;
   requestAnimationFrame(() => setTimeout(() => {
     if (job !== tsJob) return;
@@ -727,7 +739,7 @@ function typeset(keepId, noCache) {
     const queue = [];
     const kOf = new Map(); { const sec = assignSections(); work.forEach((r, i) => kOf.set(r, SECT[sec[i]][0])); }
     const full = !$('fg').value && !$('ft').value && !$('fn').value && !(EDIT && $('fm').value) && EXF.every(id => !$(id).value);
-    if (cfg.dir === 'h') { building = false; delete document.documentElement.dataset.kumi; buildYoko(keepId, kOf, full); return; }
+    if (cfg.dir === 'h') { building = false; delete document.documentElement.dataset.kumi; kumiUI(false); buildYoko(keepId, kOf, full); return; }
     let lastK = null;
     for (const r of list) { const k = kOf.get(r); if (k && k !== lastK) { const d = document.createElement('div'); d.className = 'kh'; d.innerHTML = '<span>' + k + '</span>'; queue.push(d); lastK = k; } queue.push(mkEntry(r)); }
 
@@ -744,7 +756,7 @@ function typeset(keepId, noCache) {
       const now = performance.now(); if (now - tP < 300) return; tP = now;
       const pc = Math.floor(i / queue.length * 100), rate = (i - iR) / Math.max(1, now - tR), left = rate > 0 ? (queue.length - i) / rate / 1000 : 0;
       $('tsProg').textContent = '組んでいます ' + pc + '%' + (now - tR > 1500 ? (left < 3 ? '・まもなく' : '・あと約' + Math.ceil(left) + '秒') : '');
-      $('tsProg').classList.add('on');
+      $('tsProg').classList.add('on'); kumiUI(true, pc, $('tsProg').textContent);
     };
     const addPage = cur => {
       const pg = mkPage(W, H, cols), bd = pg.querySelector('.body');
@@ -807,7 +819,7 @@ function typeset(keepId, noCache) {
       return true;
     };
     const finish = () => {
-      building = false; delete document.documentElement.dataset.kumi; meas.replaceChildren(); $('tsProg').classList.remove('on');
+      building = false; delete document.documentElement.dataset.kumi; meas.replaceChildren(); $('tsProg').classList.remove('on'); kumiUI(false);
       if (!list.length) { const d = document.createElement('p'); d.className = 'empty'; d.textContent = 'この条件に合う語はありません'; book.appendChild(d); }
       if (full && list.length) { if (OKU) book.append(mkSpecial('ok', W, H)); book.append(mkSpecial('about', W, H)); }
       fitSpecial(); placeFusen(); updFsBtns(); markRow(); runSearch(false);
