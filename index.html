@@ -209,7 +209,7 @@ body:not(.view) .bar button.pub:hover{background:#fff}
 .tbt .pb{right:72cqw;top:38cqh;display:flex;flex-direction:row;align-items:center}
 .tbt .ps{font-size:6.6cqw;letter-spacing:.35em;margin-bottom:5cqh}
 .tbt .pn{font-size:11cqw;letter-spacing:.32em;font-weight:600}
-#busy{position:fixed;inset:0;display:none;place-items:center;align-content:center;gap:18px;background:color-mix(in srgb,var(--bg) 70%,transparent);z-index:30}
+#busy{position:fixed;inset:0;display:none;pointer-events:none;place-items:center;align-content:center;gap:18px;background:color-mix(in srgb,var(--bg) 70%,transparent);z-index:30}
 #busy.on{display:grid}
 .e{overflow-wrap:anywhere}
 #tsProg{position:fixed;left:12px;bottom:10px;z-index:20;background:rgba(20,17,13,.82);color:#efe6cf;font:12px/1.4 sans-serif;padding:4px 12px;border-radius:12px;display:none;pointer-events:none}
@@ -318,12 +318,19 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 .shelf{max-width:980px;margin:0 auto;padding:36px 20px}
 .shelf h1{font-size:30px;letter-spacing:.3em;margin:0 0 6px}
 .shelf .sl{opacity:.8;margin:0 0 26px}.shelf .sl.small{font-size:13px;margin-top:18px}
-.shelf .books{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;padding:22px 18px 0;border-bottom:14px solid #5a3d28;box-shadow:0 10px 18px rgba(0,0,0,.4)}
-.shelf .sbook{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit}
+.shelfmode{overflow:auto!important;height:auto!important;display:block!important}
+.shelf{--ink:#2a221a;--paper:#f2e9d3;--bf:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif}
+.shelf .books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 20px;padding:4px 0 0}
+.shelf .cov{display:block;background:var(--c);padding:7%;border-radius:3px 6px 6px 3px;box-shadow:inset 6px 0 0 rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.45);transition:transform .15s}
+.shelf .cvp{display:flex;align-items:center;justify-content:center;aspect-ratio:.62;background:var(--paper);overflow:hidden;color:var(--ink)}
+.shelf .cvp .tbt,.shelf .cvp .tbf{height:92%}
+.shelf .sbook:hover .cov,.shelf .sbook:focus .cov{transform:translateY(-6px)}
+.shelf .meta b{font-size:15px;opacity:1}
+.shelf .sbook{display:flex;flex-direction:column;align-items:stretch;text-decoration:none;color:inherit}
 .shelf .spine{writing-mode:vertical-rl;text-orientation:mixed;flex:none;background:var(--c);color:#f6edd6;width:64px;height:380px;padding:16px 0;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;border-radius:3px 3px 0 0;box-shadow:inset 4px 0 0 rgba(255,255,255,.12),inset -6px 0 0 rgba(0,0,0,.25);transition:transform .15s}
 .shelf .spine b{font-size:18px;letter-spacing:.1em;white-space:nowrap}.shelf .spine i{font-style:normal;font-size:12px;opacity:.85;white-space:nowrap}
 .shelf .sbook:hover .spine,.shelf .sbook:focus .spine{transform:translateY(-10px)}
-.shelf .meta{font-size:12px;text-align:center;margin-top:8px;opacity:.75;line-height:1.5}
+.shelf .meta{font-size:12px;text-align:center;margin-top:10px;opacity:.8;line-height:1.55}
 .e .h ruby rt{font-weight:400;font-size:.5em;letter-spacing:0}
 #card .ch ruby rt{font-size:.42em;font-weight:400}
 </style>
@@ -463,13 +470,28 @@ if (!BK) {                                              // 本が選ばれてい
   const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.title = '辞書の本棚';
   document.body.className = 'shelfmode';
+  const cover = (id, b) => {   // 表紙（本の扉に似せる）
+    const t = b.tobira;
+    if (t && t.tate) {
+      const big = [...t.big].map(c => /[ぁ-ゖ]/.test(c) ? '<span class="k">' + e(c) + '</span>' : '<span>' + e(c) + '</span>').join('');
+      return '<div class="tbt"><div class="kk"><div class="kt">' + (t.topSmall || []).map(e).join('<br>') + '</div><div class="kn">' + e(t.top || '') + '</div></div>' +
+        '<div class="au">' + e(t.author || '') + '</div><div class="ti">' + big + '</div><div class="pb"><div class="ps">' + e(t.pubSmall || '') + '</div><div class="pn">' + e(t.pub || '') + '</div></div></div>';
+    }
+    const top = t && t.top || (id === 'shingo' ? '新らしい言葉は' : ''), bg = t && t.big || (id === 'shingo' ? '何んでもわかる' : b.title), bot = t && t.bottom || (id === 'shingo' ? '新語研究會編' : b.author), pub = t && t.pub || (id === 'shingo' ? 'ヤナセ書院' : '');
+    return '<div class="tbf"><i class="dia d1"></i><i class="dia d2"></i><i class="dia d3"></i><i class="dia d4"></i>' +
+      '<div class="semi st"><span class="small rtl">' + top + '</span></div><div class="tbar b1"></div><div class="big" style="font-size:' + (t && t.bigSize || '6.4cqw') + '"><span class="rtl">' + bg + '</span></div><div class="tbar b2"></div>' +
+      '<div class="semi sb"><span class="small rtl">' + bot + '</span></div><div class="pub"><span class="rtl">' + pub + '</span></div></div>';
+  };
+  const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate ? b.tobira.big : '').join('');
+  if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
   document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚</h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p><div class="books">' +
-    Object.entries(BOOKS).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="spine"><b>' + e(b.title) + '</b><i>' + e(b.author) + '</i></span><span class="meta">' + e(b.year) + '<br>' + e(b.words || '') + '</span></a>').join('') +
-    '</div><p class="sl small">本の背をおすと開きます。</p></main>';
+    Object.entries(BOOKS).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
+      '<span class="meta"><b>' + e(b.title) + '</b><br>' + e(b.author || '') + '<br>' + e(b.year) + '・' + e(b.words || '') + '</span></a>').join('') +
+    '</div><p class="sl small">表紙をおすと開きます。</p></main>';
   break main;
 }
 const EDIT = false;
-const VER = '0.1.21';
+const VER = '0.1.23';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -811,6 +833,8 @@ function buildChunk(c, job) {
     win.set(c, w); w.pages = []; w.done = false;
     const atFront = win.size > 1 && c === tsWin()[0];
     const queue = chunkQueue(c);
+    chunkGlyphs(queue).then(() => {
+    if (job !== tsCtx.job || win.get(c) !== w) { done(); return; }   // 字を待つ間に組みなおし・捨てられた
     let body = ''; for (const n of queue) body += n.outerHTML;
     const key = strHash(JSON.stringify([VER, W, H, cols, cfg, devicePixelRatio, queue.length, c]) + body);
     const cached = tsCache(key), breaks = [], splits = [];
@@ -887,6 +911,7 @@ function buildChunk(c, job) {
       if (i < queue.length) setTimeout(stepB, 0); else finish();
     };
     stepB();
+    });
   });
 }
 let tsShowT = 0;
@@ -990,7 +1015,7 @@ function checkOverflow() {   // はみ出したページは、組みなおさず
 }
 if (document.fonts) { let ft; document.fonts.addEventListener('loadingdone', () => { yIdx = null; if (cfg.dir === 'h') { fitYoko(); placeFusen(); } }); }
 function updateStat() {
-  const m = work.filter(isMod).length + [...base.keys()].filter(id => !work.some(r => r.id === id)).length;
+  let m = 0; if (EDIT) { const ids = new Set(work.map(r => r.id)); m = work.filter(isMod).length + [...base.keys()].filter(id => !ids.has(id)).length; }   // 編集用だけ（前は全部×全部で、7万語だと十数秒かかっていた）
   $('stat').textContent = '表示 ' + list.length + '語／全' + work.length + '語' + (EDIT ? '・修正 ' + m : '');
 }
 function jump(id, smooth = true, top = false) {
@@ -1027,10 +1052,16 @@ const fsHash = t => { let h = 0x811c9dc5; for (const ch of String(t).normalize('
 const fsKeyOf = r => ({w: r.f[0], k: fsHash(r.f[1])});
 const fsColor = c => (FS_COLORS.find(x => x[0] === c) || FS_COLORS[0]);
 let fsById = new Map();
+let fsMaps = null;
 function fsIndex() {
   fsById = new Map();
-  const exact = new Map(), byW = new Map();
-  for (const r of work) { const {w, k} = fsKeyOf(r); exact.set(w + '|' + k, r.id); if (!byW.has(w)) byW.set(w, r.id); }
+  if (!fus.length) return;   // 付箋がなければ何もしない
+  if (EDIT || !fsMaps || fsMaps.work !== work || fsMaps.n !== work.length) {   // 語の一覧が変わったときだけ作りなおす
+    const exact = new Map(), byW = new Map();
+    for (const r of work) { const {w, k} = fsKeyOf(r); exact.set(w + '|' + k, r.id); if (!byW.has(w)) byW.set(w, r.id); }
+    fsMaps = {work, n: work.length, exact, byW};
+  }
+  const {exact, byW} = fsMaps;
   for (const f of fus) { const id = exact.get(f.w + '|' + f.k) ?? byW.get(f.w); f._id = id ?? null; if (id != null && !fsById.has(id)) fsById.set(id, f); }
 }
 function placeFusen() {
@@ -1682,7 +1713,19 @@ for (const id of FIDS) $(id).onchange = () => { fltPend = true; updFlt(); };
 const loadedF = new Set(['shippori', 'zenantique', 'sysmin', 'sysgo']);
 const fontOf = k => FONTS.find(f => f[0] === k) || FONTS[0];
 const glyphDone = new Set();
-function needGlyphs() {   // 日本語のウェブフォントは字ごとに小分けなので、組む前に本の字をぜんぶ読みこんでおく（あとで幅が変わって組みなおしにならないように）
+const gotCh = new Map();   // フォントごとに、読みこんだ字
+function chunkGlyphs(queue) {   // 組むかたまりの字だけ、組む前に読みこむ（あとで幅が変わらないように）
+  if (!document.fonts) return Promise.resolve();
+  let hd = '', bd = '';
+  for (const n of queue) { const h = n.querySelector('.h'); if (h) hd += h.textContent; const pm = n.querySelector('.pm'); if (pm) hd += pm.textContent; bd += n.textContent; }
+  const bf = fontOf(cfg.bf)[2], hf = fontOf(cfg.hf)[2], jobs = [];
+  const want = (face, txt) => { const got = gotCh.get(face) || new Set(); gotCh.set(face, got); let nw = ''; for (const c of new Set(txt)) if (!got.has(c)) { got.add(c); nw += c; } if (nw) jobs.push(document.fonts.load(face, nw)); };
+  want('400 16px ' + bf, bd + '〔〕・0123456789'); want('700 16px ' + bf, hd); want('700 16px ' + hf, hd); if (BK.ruby) want('400 16px ' + hf, hd);
+  if (!jobs.length) return Promise.resolve();
+  return Promise.race([Promise.all(jobs).catch(() => {}), new Promise(r => setTimeout(r, 15000))]);
+}
+function needGlyphs() { return Promise.resolve(); }   // 本ぜんぶの字はもう読みこまない（かたまりごとに chunkGlyphs）
+function needGlyphsAll() {   // 日本語のウェブフォントは字ごとに小分けなので、組む前に本の字をぜんぶ読みこんでおく（あとで幅が変わって組みなおしにならないように）
   const key = cfg.bf + '|' + cfg.hf;
   if (!document.fonts || glyphDone.has(key) || !work.length) return Promise.resolve();
   glyphDone.add(key);
@@ -1874,7 +1917,7 @@ async function saveCardPNG() {
   else {
   const X0 = W - pr, XL = pl, Y0 = pt, YB = H - pb;
   const segs = [
-    {t: f[0], fam: hfam, w: 700, k: hs * 1.22, lh: 1.25, col: ink, gap: .6},
+    {t: f[0], fam: hfam, w: 700, k: hs * 1.22, lh: 1.25, col: ink, gap: .6, pm: pmOn() && f[PMC] ? f[PMC].split('|') : null},
     {t: f[1], fam: bfam, w: 400, k: 1, lh: 1.75, col: ink, gap: .8}];
   if (tags) segs.push({t: '〔' + tags + '〕', fam: bfam, w: 400, k: .62, lh: 1.75, col: sub, gap: 0});
   function lay(F, draw, start = X0) {
@@ -1897,6 +1940,18 @@ async function saveCardPNG() {
           else x.fillText(tk, cx, y + size / 2);
         }
         y += size;
+      }
+      if (g.pm) for (const [n, t] of g.pm.entries()) {             // 品詞の四角（見出しの下）
+        const bs = size / g.k * .8, cs = [...t], pad = bs * .14, bh = bs * cs.length + pad * 2;
+        y += (n ? .18 : .3) * bs;
+        if (y + bh > YB + 1) { cx -= adv; y = Y0; }
+        if (draw) {
+          x.save(); x.fillStyle = ink; x.fillRect(cx - bs / 2 - pad * .7, y, bs + pad * 1.4, bh);
+          x.fillStyle = paper; x.font = '700 ' + bs + 'px ' + g.fam;
+          cs.forEach((ch, i) => x.fillText(ch, cx, y + pad + bs * i + bs / 2));
+          x.restore(); x.font = g.w + ' ' + size + 'px ' + g.fam;
+        }
+        y += bh;
       }
       edge = cx - adv / 2 - g.gap * size; last = g.gap * size;
     }
