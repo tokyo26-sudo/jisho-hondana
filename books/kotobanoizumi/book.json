@@ -44,8 +44,13 @@
   {
    "name": "段",
    "short": "段"
+  },
+  {
+   "name": "品詞の印",
+   "hide": true
   }
  ],
+ "pmark": true,
  "credit": "『ことばの泉』落合直文著より",
  "tobira": {
   "tate": true,
@@ -123,5 +128,5 @@
    ]
   ]
  },
- "words": "74495語"
+ "words": "75191語"
 }
