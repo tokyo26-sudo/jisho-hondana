@@ -47,6 +47,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 #schBox label{font-size:14px;display:flex;align-items:center;gap:4px}
 #schBox button{min-height:38px;padding:2px 10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px}#schBox button:disabled{opacity:.4}
 #schBox #qc{margin-left:auto}
+#qm{font:inherit;font-size:13px;padding:2px 2px;border:1px solid var(--rule);border-radius:4px;background:transparent;color:inherit;margin-left:4px}#qm option{color:#222;background:#fff}#schBox #qm{font-size:15px;min-height:38px;background:var(--bg);color:var(--ink)}
 .schrow{display:block;width:100%;text-align:left;border:0;border-bottom:1px dotted var(--rule);background:none;color:var(--ink);padding:9px 2px;cursor:pointer;font:inherit}
 .schrow b{display:block;font-size:16px}.schrow small{display:block;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .schrow.cur{background:color-mix(in srgb,var(--shu) 14%,transparent)}
@@ -340,6 +341,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
   <h1><span class="tt">新らしい言葉は何んでもわかる</span><span class="edbadge edonly">編集用</span><small>大正十五年・新語硏究會編 ― 縦書きビュワー</small></h1>
   <div class="grp srch">
     <input type="search" id="q" placeholder="検索（旧字・新字どちらでも）" aria-label="検索">
+    <select id="qm" aria-label="見出しの合わせかた" title="見出しの合わせかた（記号でも：*かつ＝後方　とん*＝前方　=とんかつ＝完全）"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select>
     <label><input type="checkbox" id="qx">解説も</label>
     <button id="qp" title="前の候補" disabled>前 ▶</button><button id="qn" title="次の候補" disabled>◀ 次</button>
     <span id="qc" class="note" style="color:inherit;opacity:.8"></span><span id="qwait" hidden>組みおわったら検索できます</span>
@@ -491,7 +493,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.24';
+const VER = '0.1.25';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1381,10 +1383,14 @@ let hits = [], hp = -1;
 let lastQ = null, rowMap = null;
 function runSearch(go = true) {
   for (const e of document.querySelectorAll('.hit,.hitcur')) e.classList.remove('hit', 'hitcur');
-  const q = norm($('q').value); hits = []; hp = -1; lastQ = q;
+  let raw = $('q').value.trim(), mode = $('qm').value;   // 記号があれば、ボタンより記号
+  if (/^[=＝]/.test(raw)) { mode = 'e'; raw = raw.slice(1); }
+  else { const a = /^[*＊]/.test(raw), z = /[*＊]$/.test(raw); if (a && z) mode = 'p'; else if (a) mode = 'b'; else if (z) mode = 'f'; raw = raw.replace(/^[*＊]+|[*＊]+$/g, ''); }
+  const q = norm(raw); hits = []; hp = -1; lastQ = $('q').value.trim() + '|' + $('qm').value + '|' + $('qx').checked;
+  const hit0 = t => mode === 'f' ? t.startsWith(q) : mode === 'b' ? t.endsWith(q) : mode === 'e' ? t === q : t.includes(q);
   if (q) for (const r of list) {
     if (r._n0 === undefined || r._s0 !== r.f[0]) { r._n0 = norm(r.f[0]); r._s0 = r.f[0]; }
-    let ok = r._n0.includes(q);
+    let ok = hit0(r._n0);
     if (!ok && $('qx').checked) { if (r._n1 === undefined || r._s1 !== r.f[1]) { r._n1 = norm(r.f[1]); r._s1 = r.f[1]; } ok = r._n1.includes(q); }
     if (ok) hits.push(r.id);
   }
@@ -1405,8 +1411,10 @@ function step(d, abs = false) {
 }
 let qt; $('q').addEventListener('input', e => { if (e.isComposing) return; clearTimeout(qt); qt = setTimeout(() => runSearch('typing'), 250); });
 $('q').addEventListener('compositionend', () => { clearTimeout(qt); qt = setTimeout(() => runSearch('typing'), 250); });
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); clearTimeout(qt); if (norm($('q').value) !== lastQ) runSearch(false); if (schMode()) { $('q').blur(); return; } step(e.shiftKey ? -1 : 1); } });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); clearTimeout(qt); if ($('q').value.trim() + '|' + $('qm').value + '|' + $('qx').checked !== lastQ) runSearch(false); if (schMode()) { $('q').blur(); return; } step(e.shiftKey ? -1 : 1); } });
 $('qx').onchange = () => runSearch(true);
+try { const m = localStorage.getItem(BK.key + '-qmode'); if (m) $('qm').value = m; } catch (e) {}
+$('qm').onchange = () => { try { localStorage.setItem(BK.key + '-qmode', $('qm').value); } catch (e) {} if ($('q').value.trim()) runSearch('typing'); };
 // 前・次の矢印は、めくる向きにそろえる（縦組み＝次が左、横組み＝次が右）
 function arrows() {
   const t = cfg.dir !== 'h';
