@@ -491,7 +491,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.23';
+const VER = '0.1.24';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -566,7 +566,7 @@ function norm(s) {
     o += SMALL[c] || c;
   }
   return o.replace(/ヴア/g,'バ').replace(/ヴイ/g,'ビ').replace(/ヴエ/g,'ベ').replace(/ヴオ/g,'ボ').replace(/ヴ/g,'ブ')
-    .replace(/ヂ/g,'ジ').replace(/ヅ/g,'ズ').replace(/ヰ/g,'イ').replace(/ヱ/g,'エ').replace(/[・ー\s　〳〵「」『』（）()]/g,'');
+    .replace(/ヂ/g,'ジ').replace(/ヅ/g,'ズ').replace(/ヰ/g,'イ').replace(/ヱ/g,'エ').replace(/[・ー\s　〳〵「」『』（）()\-‐]/g,'');   // 見出しのハイフン（ゑん-すけ）も無視
 }
 
 /* ---------- 状態 ---------- */
@@ -917,7 +917,8 @@ function buildChunk(c, job) {
 let tsShowT = 0;
 function tsShow(c, i, n, onShown) {   // 今のかたまり：少しできたら見せる。何%かを出す
   const now = performance.now(), pc = Math.floor(i / Math.max(1, n) * 100);
-  if (!tsCtx.revealed && (i >= n || CH[c].pages.length >= 4 || (tsCtx.keepId && pageOf.has(tsCtx.keepId) && pageOf.get(tsCtx.keepId).nextElementSibling?.nextElementSibling))) tsReveal();
+  const kid = tsCtx.keepId, wantKid = kid && chOf.get(kid) === c;   // とび先がこのかたまりにあるときは、そのページができるまで待つ
+  if (!tsCtx.revealed && (i >= n || (!wantKid && CH[c].pages.length >= 4) || (wantKid && pageOf.has(kid) && pageOf.get(kid).nextElementSibling?.nextElementSibling))) tsReveal();
   if (tsCtx.revealed) onShown();
   if (now - tsShowT < 300) return; tsShowT = now;
   if (i < n) { $('tsProg').textContent = '組んでいます ' + pc + '%'; $('tsProg').classList.add('on'); kumiUI(true, pc, $('tsProg').textContent); }
@@ -1377,12 +1378,18 @@ let mrq = 0; $('book').addEventListener('scroll', () => { if (!mrq) mrq = reques
 
 /* ---------- 検索 ---------- */
 let hits = [], hp = -1;
+let lastQ = null, rowMap = null;
 function runSearch(go = true) {
   for (const e of document.querySelectorAll('.hit,.hitcur')) e.classList.remove('hit', 'hitcur');
-  const q = norm($('q').value); hits = []; hp = -1;
-  if (q) for (const r of list) if (norm(r.f[0]).includes(q) || ($('qx').checked && norm(r.f[1]).includes(q))) hits.push(r.id);
+  const q = norm($('q').value); hits = []; hp = -1; lastQ = q;
+  if (q) for (const r of list) {
+    if (r._n0 === undefined || r._s0 !== r.f[0]) { r._n0 = norm(r.f[0]); r._s0 = r.f[0]; }
+    let ok = r._n0.includes(q);
+    if (!ok && $('qx').checked) { if (r._n1 === undefined || r._s1 !== r.f[1]) { r._n1 = norm(r.f[1]); r._s1 = r.f[1]; } ok = r._n1.includes(q); }
+    if (ok) hits.push(r.id);
+  }
   hitSet = new Set(hits); for (const id of hits) els.get(id)?.classList.add('hit');
-  if (hits.length && go && !schMode()) step(0, true);
+  if (hits.length && go && !schMode() && (go !== 'typing' || pageOf.has(hits[0]))) step(0, true);   // 打っている途中は、もう組んであるところだけとぶ
   $('qc').textContent = q ? (hits.length ? (hp + 1 || '-') + '/' + hits.length : '見つかりません') : '';
   $('qp').disabled = $('qn').disabled = !hits.length;
   if ($('sch').classList.contains('open')) renderSch();
@@ -1396,8 +1403,9 @@ function step(d, abs = false) {
   jump(hits[hp]);
   $('qc').textContent = (hp + 1) + '/' + hits.length;
 }
-let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(() => runSearch(true), 250); });
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (schMode()) { $('q').blur(); return; } step(e.shiftKey ? -1 : 1); } });
+let qt; $('q').addEventListener('input', e => { if (e.isComposing) return; clearTimeout(qt); qt = setTimeout(() => runSearch('typing'), 250); });
+$('q').addEventListener('compositionend', () => { clearTimeout(qt); qt = setTimeout(() => runSearch('typing'), 250); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); clearTimeout(qt); if (norm($('q').value) !== lastQ) runSearch(false); if (schMode()) { $('q').blur(); return; } step(e.shiftKey ? -1 : 1); } });
 $('qx').onchange = () => runSearch(true);
 // 前・次の矢印は、めくる向きにそろえる（縦組み＝次が左、横組み＝次が右）
 function arrows() {
@@ -1816,7 +1824,8 @@ function renderSch() {
   const q = $('q').value.trim();
   if (!q) { $('schList').innerHTML = '<p class="note">見出し語で探します。「解説も」にチェックすると、解説の中も探します。旧字・新字どちらでも見つかります。</p>'; return; }
   if (!hits.length) { $('schList').innerHTML = '<p>見つかりません。</p>'; return; }
-  const by = new Map(list.map(r => [r.id, r])), MAX = 300;
+  if (!rowMap || rowMap.list !== list) rowMap = {list, m: new Map(list.map(r => [r.id, r]))};
+  const by = rowMap.m, MAX = 300;
   $('schList').innerHTML = hits.slice(0, MAX).map((id, i) => { const r = by.get(id); return '<button class="schrow' + (i === hp ? ' cur' : '') + '" data-i="' + i + '"><b>' + esc(r.f[0]) + '</b><small>' + esc(r.f[1].replace(/\s+/g, ' ').slice(0, 40)) + '</small></button>'; }).join('')
     + (hits.length > MAX ? '<p class="note">ほか ' + (hits.length - MAX) + ' 語。ことばを足してしぼってください。</p>' : '');
 }
