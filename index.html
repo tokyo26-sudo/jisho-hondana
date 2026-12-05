@@ -321,6 +321,18 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 .shelf .sl{opacity:.8;margin:0 0 26px}.shelf .sl.small{font-size:13px;margin-top:18px}
 .shelfmode{overflow:auto!important;height:auto!important;display:block!important}
 .shelf{--ink:#2a221a;--paper:#f2e9d3;--bf:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif}
+.shelf .xs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.shelf .xs input{flex:1 1 260px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #6d5a44;border-radius:4px;background:#f2e9d3;color:#2a221a;min-height:42px}
+.shelf .xs select{font:inherit;font-size:15px;min-height:42px;padding:2px 4px;border:1px solid #6d5a44;border-radius:4px;background:#f2e9d3;color:#2a221a}
+.shelf #xc{font-size:13px;opacity:.8}
+.shelf #xr{margin:0 0 22px}
+.shelf .xb{margin:0 0 14px;border-left:6px solid var(--c);background:rgba(255,255,255,.04);padding:6px 10px 8px;border-radius:0 4px 4px 0}
+.shelf .xb h3{margin:0 0 4px;font-size:16px;display:flex;gap:10px;align-items:baseline}.shelf .xb h3 small{font-size:12px;opacity:.7;font-weight:400}
+.shelf .xb ul{list-style:none;margin:0;padding:0;columns:2 260px;column-gap:18px}
+.shelf .xb li{break-inside:avoid;padding:3px 0;border-bottom:1px dotted rgba(255,255,255,.15)}
+.shelf .xb li a{display:block;color:inherit;text-decoration:none}.shelf .xb li a:hover b{text-decoration:underline}
+.shelf .xb li b{margin-right:8px}.shelf .xb li span{font-size:12px;opacity:.7}
+.shelf .xb li.more{font-size:12px;opacity:.7;border:0}
 .shelf .books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 20px;padding:4px 0 0}
 .shelf .cov{display:block;background:var(--c);padding:7%;border-radius:3px 6px 6px 3px;box-shadow:inset 6px 0 0 rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.45);transition:transform .15s}
 .shelf .cvp{display:flex;align-items:center;justify-content:center;aspect-ratio:.62;background:var(--paper);overflow:hidden;color:var(--ink)}
@@ -468,6 +480,21 @@ const EMBED = '';
 const BID = EMBED || new URLSearchParams(location.search).get('book') || '';
 const BK = BOOKS[BID] || null;
 const DATA = EMBED ? [] : [];
+/* ---------- 旧字→新字・かなの揺れをそろえる ---------- */
+const OLD = '國国學学會会體体藝芸戰戦舊旧當当數数經経濟済黨党擧挙權権變変號号廣広發発圖図實実寫写讀読聲声傳伝價価舍舎豫予與与亞亜惡悪壓圧圍囲爲為醫医壹壱隱隠營営榮栄衞衛驛駅圓円鹽塩歐欧應応櫻桜假仮畫画繪絵擴拡覺覚樂楽卷巻陷陥歡歓觀観關関寬寛氣気歸帰戲戯犧犠據拠峽峡狹狭曉暁區区驅駆勳勲徑径莖茎惠恵溪渓輕軽鷄鶏縣県儉倹劍剣險険檢検顯顕驗験嚴厳效効恆恒鑛鉱黑黒碎砕齋斎劑剤雜雑參参慘惨棧桟蠶蚕贊賛殘残絲糸齒歯兒児辭辞濕湿壽寿收収從従澁渋獸獣縱縦肅粛處処敍叙將将稱称燒焼證証獎奨條条狀状乘乗淨浄剩剰疊畳孃嬢讓譲釀醸觸触寢寝愼慎眞真盡尽粹粋醉酔隨随髓髄樞枢瀨瀬竊窃攝摂專専淺浅踐践錢銭潛潜纖繊禪禅雙双壯壮爭争莊荘搜捜插挿巢巣裝装藏蔵騷騒增増臟臓卽即屬属續続墮堕對対帶帯滯滞臺台擇択澤沢擔担膽胆團団彈弾斷断遲遅晝昼蟲虫鑄鋳廳庁徵徴聽聴鎭鎮遞逓鐵鉄轉転點点盜盗燈灯鬪闘德徳獨独屆届惱悩腦脳霸覇廢廃拜拝賣売麥麦髮髪拔抜蠻蛮祕秘濱浜拂払佛仏竝並邊辺辨弁瓣弁辯弁舖舗步歩穗穂寶宝豐豊沒没飜翻每毎萬万滿満默黙譯訳藥薬搖揺樣様謠謡來来賴頼亂乱覽覧龍竜兩両獵猟綠緑壘塁淚涙勵励禮礼隸隷靈霊齡齢戀恋爐炉勞労樓楼錄録灣湾靑青淸清敎教硏研說説稅税脫脱銳鋭閱閲揭掲渴渇尙尚吿告旣既槪概鄕郷產産姬姫黃黄噓嘘繫繋歷歴曆暦歲歳戶戸屛屏涉渉僞偽醬醤姊姉嶋島晉晋舊旧冱冴乕虎躰体凉涼册冊珎珍鬭闘靜静淨浄';
+const OM = {}; for (let i = 0; i < OLD.length; i += 2) OM[OLD[i]] = OLD[i + 1];
+const SMALL = {'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ'};
+function norm(s) {
+  s = String(s).replace(/[\uFE00-\uFE0F]|\uDB40[\uDD00-\uDDEF]/g, '').normalize('NFKC').toLowerCase();
+  let o = '';
+  for (const ch of s) {
+    let c = OM[ch] || ch, k = c.charCodeAt(0);
+    if (k >= 0x3041 && k <= 0x3096) c = String.fromCharCode(k + 0x60);
+    o += SMALL[c] || c;
+  }
+  return o.replace(/ヴア/g,'バ').replace(/ヴイ/g,'ビ').replace(/ヴエ/g,'ベ').replace(/ヴオ/g,'ボ').replace(/ヴ/g,'ブ')
+    .replace(/ヂ/g,'ジ').replace(/ヅ/g,'ズ').replace(/ヰ/g,'イ').replace(/ヱ/g,'エ').replace(/[・ー\s　〳〵「」『』（）()\-‐]/g,'');   // 見出しのハイフン（ゑん-すけ）も無視
+}
 if (!BK) {                                              // 本が選ばれていない → 本棚を出す
   const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.title = '辞書の本棚';
@@ -486,14 +513,52 @@ if (!BK) {                                              // 本が選ばれてい
   };
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚</h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p><div class="books">' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚</h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+    '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
+    '<div class="books">' +
     Object.entries(BOOKS).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
       '<span class="meta"><b>' + e(b.title) + '</b><br>' + e(b.author || '') + '<br>' + e(b.year) + '・' + e(b.words || '') + '</span></a>').join('') +
     '</div><p class="sl small">表紙をおすと開きます。</p></main>';
+  // ---- 串刺し検索 ----
+  const $x = id => document.getElementById(id), IDX = {}; let idxP = null;
+  const parseCSV = t => { const out = []; let row = [], f = '', q = false; for (let k = 0; k < t.length; k++) { const c = t[k];
+      if (q) { if (c === '"') { if (t[k + 1] === '"') { f += '"'; k++; } else q = false; } else f += c; }
+      else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[k + 1] === '\n') k++; row.push(f); out.push(row); row = []; f = ''; } else f += c; }
+    if (f || row.length) { row.push(f); out.push(row); } return out; };
+  const loadIdx = () => idxP || (idxP = Promise.all(Object.keys(BOOKS).map(id => fetch('books/' + id + '/index.csv', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').then(t => {
+      const rows = parseCSV(t.replace(/^\ufeff/, '')).slice(1).filter(r => r.length >= 3);
+      IDX[id] = rows.map(r => ({i: r[0], w: r[1], n: norm(r[1]), y: r[2], x: r[3] || ''}));
+    }).catch(() => { IDX[id] = []; }))));
+  try { const m = localStorage.getItem('shelf-xmode'); if (m) $x('xm').value = m; } catch (er) {}
+  const MAXB = 60;
+  function xsearch() {
+    let raw = $x('xq').value.trim(), mode = $x('xm').value;
+    if (/^[=＝]/.test(raw)) { mode = 'e'; raw = raw.slice(1); }
+    else { const a = /^[*＊]/.test(raw), z = /[*＊]$/.test(raw); if (a && z) mode = 'p'; else if (a) mode = 'b'; else if (z) mode = 'f'; raw = raw.replace(/^[*＊]+|[*＊]+$/g, ''); }
+    const q = norm(raw);
+    if (!q) { $x('xr').innerHTML = ''; $x('xc').textContent = ''; return; }
+    const ok = t => mode === 'f' ? t.startsWith(q) : mode === 'b' ? t.endsWith(q) : mode === 'e' ? t === q : t.includes(q);
+    let all = 0, html = '';
+    for (const [id, b] of Object.entries(BOOKS)) {
+      const hs = (IDX[id] || []).filter(r => ok(r.n)); all += hs.length;
+      if (!hs.length) continue;
+      html += '<section class="xb" style="--c:' + e(b.color || '#6b2a2a') + '"><h3><span>' + e(b.title) + '</span><small>' + e(b.year) + '・' + hs.length + '語</small></h3><ul>' +
+        hs.slice(0, MAXB).map(r => '<li><a href="?book=' + e(id) + '&i=' + e(r.i) + '&w=' + encodeURIComponent(r.w) + '"><b>' + e(r.w) + '</b><span>' + e(r.x) + '</span></a></li>').join('') +
+        (hs.length > MAXB ? '<li class="more">ほか ' + (hs.length - MAXB) + ' 語。ことばを足してしぼってください。</li>' : '') + '</ul></section>';
+    }
+    $x('xc').textContent = all ? all + '語' : '見つかりません';
+    $x('xr').innerHTML = html;
+  }
+  let xt;
+  const go = () => { clearTimeout(xt); xt = setTimeout(() => { if (!idxP) $x('xc').textContent = '索引を読んでいます…'; loadIdx().then(xsearch); }, 200); };
+  $x('xq').addEventListener('input', e2 => { if (!e2.isComposing) go(); });
+  $x('xq').addEventListener('compositionend', go);
+  $x('xq').addEventListener('focus', () => loadIdx(), {once: true});
+  $x('xm').onchange = () => { try { localStorage.setItem('shelf-xmode', $x('xm').value); } catch (er) {} go(); };
   break main;
 }
 const EDIT = false;
-const VER = '0.1.25';
+const VER = '0.1.26';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -555,21 +620,6 @@ function fillExtra() {
   });
 }
 
-/* ---------- 旧字→新字・かなの揺れをそろえる ---------- */
-const OLD = '國国學学會会體体藝芸戰戦舊旧當当數数經経濟済黨党擧挙權権變変號号廣広發発圖図實実寫写讀読聲声傳伝價価舍舎豫予與与亞亜惡悪壓圧圍囲爲為醫医壹壱隱隠營営榮栄衞衛驛駅圓円鹽塩歐欧應応櫻桜假仮畫画繪絵擴拡覺覚樂楽卷巻陷陥歡歓觀観關関寬寛氣気歸帰戲戯犧犠據拠峽峡狹狭曉暁區区驅駆勳勲徑径莖茎惠恵溪渓輕軽鷄鶏縣県儉倹劍剣險険檢検顯顕驗験嚴厳效効恆恒鑛鉱黑黒碎砕齋斎劑剤雜雑參参慘惨棧桟蠶蚕贊賛殘残絲糸齒歯兒児辭辞濕湿壽寿收収從従澁渋獸獣縱縦肅粛處処敍叙將将稱称燒焼證証獎奨條条狀状乘乗淨浄剩剰疊畳孃嬢讓譲釀醸觸触寢寝愼慎眞真盡尽粹粋醉酔隨随髓髄樞枢瀨瀬竊窃攝摂專専淺浅踐践錢銭潛潜纖繊禪禅雙双壯壮爭争莊荘搜捜插挿巢巣裝装藏蔵騷騒增増臟臓卽即屬属續続墮堕對対帶帯滯滞臺台擇択澤沢擔担膽胆團団彈弾斷断遲遅晝昼蟲虫鑄鋳廳庁徵徴聽聴鎭鎮遞逓鐵鉄轉転點点盜盗燈灯鬪闘德徳獨独屆届惱悩腦脳霸覇廢廃拜拝賣売麥麦髮髪拔抜蠻蛮祕秘濱浜拂払佛仏竝並邊辺辨弁瓣弁辯弁舖舗步歩穗穂寶宝豐豊沒没飜翻每毎萬万滿満默黙譯訳藥薬搖揺樣様謠謡來来賴頼亂乱覽覧龍竜兩両獵猟綠緑壘塁淚涙勵励禮礼隸隷靈霊齡齢戀恋爐炉勞労樓楼錄録灣湾靑青淸清敎教硏研說説稅税脫脱銳鋭閱閲揭掲渴渇尙尚吿告旣既槪概鄕郷產産姬姫黃黄噓嘘繫繋歷歴曆暦歲歳戶戸屛屏涉渉僞偽醬醤姊姉嶋島晉晋舊旧冱冴乕虎躰体凉涼册冊珎珍鬭闘靜静淨浄';
-const OM = {}; for (let i = 0; i < OLD.length; i += 2) OM[OLD[i]] = OLD[i + 1];
-const SMALL = {'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ'};
-function norm(s) {
-  s = String(s).replace(/[\uFE00-\uFE0F]|\uDB40[\uDD00-\uDDEF]/g, '').normalize('NFKC').toLowerCase();
-  let o = '';
-  for (const ch of s) {
-    let c = OM[ch] || ch, k = c.charCodeAt(0);
-    if (k >= 0x3041 && k <= 0x3096) c = String.fromCharCode(k + 0x60);
-    o += SMALL[c] || c;
-  }
-  return o.replace(/ヴア/g,'バ').replace(/ヴイ/g,'ビ').replace(/ヴエ/g,'ベ').replace(/ヴオ/g,'ボ').replace(/ヴ/g,'ブ')
-    .replace(/ヂ/g,'ジ').replace(/ヅ/g,'ズ').replace(/ヰ/g,'イ').replace(/ヱ/g,'エ').replace(/[・ー\s　〳〵「」『』（）()\-‐]/g,'');   // 見出しのハイフン（ゑん-すけ）も無視
-}
 
 /* ---------- 状態 ---------- */
 let ghSha = null, base = new Map(), work = [], nextId = 1, fileName = BK.short + '.csv';
@@ -2054,7 +2104,15 @@ if (BK.ruby) {                                           // 読みがなの表�
   $('sRuby').onchange = () => { cfg.ruby = $('sRuby').checked; saveCfg(); typeset(currentId()); };
 }
 setMode(); applyLook(false); updFlt();
-Promise.all([loadPublished(), needFont(cfg.bf), needFont(cfg.hf), document.fonts ? document.fonts.ready : 0]).then(needGlyphs).then(() => { fillExtra(); typeset(); if (EDIT) ghSync(true); fsFromHash(); });
+Promise.all([loadPublished(), needFont(cfg.bf), needFont(cfg.hf), document.fonts ? document.fonts.ready : 0]).then(needGlyphs).then(() => { fillExtra(); typeset(startId()); if (EDIT) ghSync(true); fsFromHash(); });
+function startId() {   // ?i=行&w=見出し の語から開く（串刺し検索・外からのリンク）
+  const P = new URLSearchParams(location.search), i = +P.get('i'), w = P.get('w');
+  if (!i && !w) return undefined;
+  const r = i ? work[i - 1] : null;
+  if (r && (!w || norm(r.f[0]) === norm(w))) return r.id;
+  const m = w ? work.find(x => norm(x.f[0]) === norm(w)) : null;
+  return m ? m.id : undefined;
+}
 }
 </script>
 </body>
