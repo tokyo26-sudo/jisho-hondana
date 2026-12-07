@@ -467,7 +467,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </div></div>
 <div id="pv" role="dialog" aria-modal="true" aria-label="底本の画像">
   <div class="pvbar"><span id="pvT"></span><button id="pvNext" title="次のコマ（←）">◀ 次のコマ</button><button id="pvPrev" title="前のコマ（→）">前のコマ ▶</button>
-    <button id="pvFit">🔍全体を見る</button><span class="sp"></span><a id="pvNdl" target="_blank" rel="noopener">🏛️国会図書館で見る</a><button id="pvClose">❎️閉じる</button></div>
+    <button id="pvFit">🔍全体を見る</button><button id="pvDir" hidden>📁手もとのフォルダ</button><span class="sp"></span><a id="pvNdl" target="_blank" rel="noopener">🏛️国会図書館で見る</a><button id="pvClose">❎️閉じる</button></div>
   <div id="pvStage"><div id="pvBox"><img id="pvImg" alt="" draggable="false"><div id="pvMark"></div></div><p id="pvErr" hidden></p></div>
   <p id="pvNote"></p>
 </div>
@@ -565,7 +565,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.38';
+const VER = '0.1.39';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1393,6 +1393,82 @@ function pvZoom(cx, cy, f) {
   const ns = Math.max(pv.fit * .6, Math.min(pv.fit * 8, pv.s * f)); f = ns / pv.s;
   pv.x = cx - (cx - pv.x) * f; pv.y = cy - (cy - pv.y) * f; pv.s = ns; pvApply();
 }
+/* ---------- 手もとのコマ（PDF・画像）フォルダ：ブラウザの中で読むだけ。どこにも送らない ---------- */
+const LOC = (() => {
+  let parts = [], imgs = new Map(), dirName = '', pdfLib = null;
+  const docs = new Map(), cache = new Map();
+  const IDB = 'hondana-dir', KEY = BK ? BK.key + '-koma' : '';
+  const idb = (mode, fn) => new Promise((ok, ng) => { const q = indexedDB.open(IDB, 1); q.onupgradeneeded = () => q.result.createObjectStore('h');
+    q.onsuccess = () => { const t = q.result.transaction('h', mode), st = t.objectStore('h'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ng(t.error); }; q.onerror = () => ng(q.error); });
+  function take(files, name) {
+    parts = []; imgs = new Map(); docs.clear(); for (const u of cache.values()) URL.revokeObjectURL(u); cache.clear(); dirName = name || '';
+    const pdf = [];
+    for (const f of files) {
+      const n = f.name, m = n.match(/_(\d{4})_(\d+)\.pdf$/i), m2 = n.match(/(\d+)\.(jpe?g|png)$/i);
+      if (m) pdf.push({file: f, no: +m[1], last: +m[2]}); else if (/\.pdf$/i.test(n)) pdf.push({file: f, no: pdf.length + 1, last: 0}); else if (m2) imgs.set(+m2[1], f);
+    }
+    pdf.sort((a, b) => a.no - b.no); let st = 1;
+    for (const p of pdf) { p.first = st; if (!p.last) p.last = st + 99; st = p.last + 1; parts.push(p); }
+    return parts.length + imgs.size;
+  }
+  async function lib() {
+    if (pdfLib) return pdfLib;
+    await new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); });
+    pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return pdfLib;
+  }
+  async function url(k) {
+    if (cache.has(k)) return cache.get(k);
+    let u = null;
+    if (imgs.has(k)) u = URL.createObjectURL(imgs.get(k));
+    else {
+      const p = parts.find(x => k >= x.first && k <= x.last); if (!p) return null;
+      const L = await lib();
+      if (!docs.has(p.no)) docs.set(p.no, p.file.arrayBuffer().then(b => L.getDocument({data: b}).promise));
+      const doc = await docs.get(p.no), pg = await doc.getPage(k - p.first + 1);
+      const v0 = pg.getViewport({scale: 1}), sc = Math.min(3, 2400 / v0.width), v = pg.getViewport({scale: sc});
+      const cv = document.createElement('canvas'); cv.width = v.width; cv.height = v.height;
+      await pg.render({canvasContext: cv.getContext('2d'), viewport: v}).promise;
+      u = URL.createObjectURL(await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9)));
+    }
+    cache.set(k, u); if (cache.size > 8) { const [k0, u0] = cache.entries().next().value; URL.revokeObjectURL(u0); cache.delete(k0); }
+    return u;
+  }
+  async function walk(dir) { const out = []; for await (const h of dir.values()) if (h.kind === 'file' && /\.(pdf|jpe?g|png)$/i.test(h.name)) out.push(await h.getFile()); return out; }
+  async function useHandle(h, ask) {
+    let ok = await h.queryPermission({mode: 'read'});
+    if (ok !== 'granted' && ask) ok = await h.requestPermission({mode: 'read'});
+    if (ok !== 'granted') return false;
+    return take(await walk(h), h.name) > 0;
+  }
+  return {
+    has: () => parts.length + imgs.size > 0, name: () => dirName, url,
+    async saved() { try { return await idb('readonly', st => st.get(KEY)); } catch (e) { return null; } },
+    async pick() {
+      if (window.showDirectoryPicker) {
+        const h = await window.showDirectoryPicker({id: 'hondana-koma', mode: 'read'});
+        const n = await useHandle(h, true); if (n) { try { await idb('readwrite', st => st.put(h, KEY)); } catch (e) {} } return n;
+      }
+      return new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.webkitdirectory = true; i.multiple = true;
+        i.onchange = () => { const fs = [...i.files]; ok(take(fs, fs[0] ? (fs[0].webkitRelativePath || '').split('/')[0] : '') > 0); }; i.click(); });
+    },
+    async reuse(ask) { const h = await this.saved(); return h ? useHandle(h, ask) : false; }
+  };
+})();
+function pvDirLabel() { $('pvDir').textContent = LOC.has() ? '📁' + LOC.name() : '📁手もとのフォルダ'; }
+if (BK && BK.iiif === false && EDIT) {
+  $('pvDir').hidden = false;
+  LOC.reuse(false).then(ok => { if (ok) { pvDirLabel(); if ($('pv').classList.contains('open')) pvShow(pv.k); } });
+  $('pvDir').onclick = async () => {
+    try {
+      let ok = LOC.has() ? false : await LOC.reuse(true);
+      if (!ok) ok = await LOC.pick();
+      if (!ok) { alert('このフォルダには、コマのPDFや画像が見つかりませんでした。'); return; }
+      pvDirLabel(); pvShow(pv.k);
+    } catch (e) { if (e && e.name !== 'AbortError') alert('フォルダを開けませんでした：' + e.message); }
+  };
+  $('pvDir').oncontextmenu = e => { e.preventDefault(); LOC.pick().then(ok => { if (ok) { pvDirLabel(); pvShow(pv.k); } }, () => {}); };
+}
 function pvShow(k, side) {
   k = Math.max(1, Math.min(KOMA_N, k)); pv.k = k;
   const im = $('pvImg'), mk = $('pvMark');
@@ -1409,11 +1485,13 @@ function pvShow(k, side) {
   im.onload = () => { im.style.visibility = ''; pvFit($('pvStage').clientWidth < 700 ? (mark || 'R') : 'all'); };
   im.onerror = () => {
     if (++si < srcs.length) { im.src = srcs[si]; return; }
-    $('pvErr').hidden = false; $('pvErr').innerHTML = '画像を読みこめませんでした。<br>国立国会図書館のサーバーが混んでいるか、止まっているのかもしれません。<br>少し待ってからもう一度開くか、「国会図書館で見る」から同じコマを開いてください。';
+    $('pvErr').hidden = false; if (BK.iiif === false) { $('pvErr').innerHTML = 'この本は国立国会図書館の「送信サービス」の本なので、画像はぎとはぶには置いていません。<br>上の「📁手もとのフォルダ」で、コマのPDF（または画像）が入ったフォルダを選ぶと、ここに出ます（画像はこのパソコンの中で見るだけで、どこにも送りません）。<br>または「🏛国会図書館で見る」で、ログインして開いてください。<br><small>フォルダを選びなおすときは、ボタンを右クリック。</small>'; return; }
+    $('pvErr').innerHTML = '画像を読みこめませんでした。<br>国立国会図書館のサーバーが混んでいるか、止まっているのかもしれません。<br>少し待ってからもう一度開くか、「国会図書館で見る」から同じコマを開いてください。';
   };
   $('pvErr').hidden = true; $('pvT').textContent = komaText(k) + '　読みこみ中…';
   im.addEventListener('load', () => { $('pvT').textContent = komaText(k); }, {once: true});
-  im.src = srcs[0];
+  if (LOC.has()) { $('pvT').textContent = komaText(k) + '　手もとのファイルから読みこみ中…'; LOC.url(k).then(u => { if (pv.k !== k) return; if (u) srcs.unshift(u); im.src = srcs[0]; }, () => { if (pv.k === k) im.src = srcs[0]; }); }
+  else im.src = srcs[0];
 }
 function openPV(k, side, note, keepSide) {
   if (!keepSide) $('pv').classList.remove('side');
