@@ -132,5 +132,9 @@
    ]
   ]
  },
- "words": "97786語"
+ "words": "97786語",
+ "files": [
+  "data-1.csv",
+  "data-2.csv"
+ ]
 }
