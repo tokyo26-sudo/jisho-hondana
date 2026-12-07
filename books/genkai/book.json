@@ -12,7 +12,7 @@
  "komaCol": true,
  "bodyFrom": 70,
  "bodyTo": 632,
- "tags": false,
+ "tags": true,
  "ruby": false,
  "color": "#2f4a2a",
  "extra": [
