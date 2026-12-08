@@ -401,6 +401,8 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
     <button class="btn pri" id="edSave">保存</button>
     <button class="btn" id="edRevert">この語を元に戻す</button>
     <button class="btn" id="edAdd">＋後ろに語を追加</button>
+    <button class="btn" id="edSplit" title="解説の中のカーソルのところから後ろを、新しい語にします">✂ここで分ける</button>
+    <button class="btn" id="edJoin" title="この語を、前の語の解説のうしろにつなげます">⤴前の語とくっつける</button>
     <button class="btn warn" id="edDel">削除</button>
     <button class="btn" id="edCard">カードで見る</button>
     <button class="btn" id="edFs">🔖付箋</button>
@@ -565,7 +567,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.42';
+const VER = '0.1.43';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1719,6 +1721,31 @@ $('edRevert').onclick = () => { const r = work.find(x => x.id === edId); if (r &
 $('edAdd').onclick = () => { const k = work.findIndex(x => x.id === edId); const r = {id: nextId++, f: HEAD.map(() => ''), p: (work[k] || {}).p || 0}; if (BID === 'shingo') { r.f[6] = '漢語'; r.f[9] = '今も使う'; } if (BK.komaCol && work[k]) { r.f[13] = work[k].f[13]; r.f[14] = work[k].f[14]; } work.splice(k + 1, 0, r); save(); typeset(r.id); setTimeout(() => { openEd(r.id); $('e0').focus(); }, 30); };
 $('edDel').onclick = () => ask('「' + ($('e0').value || '（見出し語なし）') + '」を削除しますか', '削除する', () => {
   const k = work.findIndex(x => x.id === edId); const nb = work[k + 1] || work[k - 1]; work.splice(k, 1); save(); $('ed').classList.remove('open'); typeset(nb && nb.id); });
+// ✂ここで分ける：解説のカーソルから後ろを新しい語に（頭が「漢字＋カタカナ」なら見出し・読みに）
+$('edSplit').onclick = () => {
+  const ta = $('e1'), pos = ta.selectionStart, t = ta.value;
+  if (!(pos >= 0 && pos < t.length) || (pos === 0 && !/^[一-龥々〆ヶ〓]{1,8}[\s　]*[ァ-ヶー・]{2,}/.test(t))) { dlg('ここで分ける', '<p>解説の中の、分けたいところ（新しい語のはじまり）をクリックして、カーソルを置いてから押してください。</p>', [['閉じる', 'pri', () => {}]]); return; }
+  const before = t.slice(0, pos).replace(/\s+$/, ''), after = t.slice(pos).replace(/^\s+/, '');
+  ta.value = before; edSave(false);
+  const k = work.findIndex(x => x.id === edId), cur = work[k];
+  const r = {id: nextId++, f: HEAD.map(() => ''), p: cur.p || 0};
+  for (const i of [11, 13, 14]) r.f[i] = cur.f[i] || '';
+  (BK.extra || []).forEach((e, j) => { if (/^(巻|部|段)$/.test(e.name)) r.f[15 + j] = cur.f[15 + j] || ''; });
+  const m = after.match(/^([一-龥々〆ヶ〓]{1,8})[\s　]*([ァ-ヶー・]{2,})[\s　]*/);
+  if (m) { r.f[0] = m[1]; r.f[12] = m[2]; r.f[1] = after.slice(m[0].length); }
+  else { r.f[0] = '〓'; r.f[1] = after; }
+  work.splice(k + 1, 0, r); save(); typeset(r.id); setTimeout(() => { openEd(r.id); jump(r.id); $('e0').focus(); }, 30);
+};
+// ⤴前の語とくっつける：この語の「見出し＋読み＋解説」を前の語の解説のうしろへ（見出しが〓のときは解説だけ）
+$('edJoin').onclick = () => {
+  const k = work.findIndex(x => x.id === edId); if (k <= 0) return;
+  const f = readEd(), prev = work[k - 1];
+  const head = f[0] && f[0] !== '〓' ? f[0] + (f[12] && f[12] !== f[0] ? f[12] : '') : '';
+  ask('「' + (f[0] || '（見出し語なし）') + '」を、前の語「' + (prev.f[0] || '') + '」の解説のうしろにつなげますか', 'つなげる', () => {
+    prev.f = prev.f.slice(); prev.f[1] = prev.f[1] + head + f[1];
+    work.splice(k, 1); save(); typeset(prev.id); setTimeout(() => { openEd(prev.id); jump(prev.id); }, 30);
+  });
+};
 function edMove(d) { const k = list.findIndex(x => x.id === edId); const r = list[k + d]; if (!r) return; edSave(false); openEd(r.id); jump(r.id); }
 $('edNext').onclick = () => edMove(1); $('edPrev').onclick = () => edMove(-1);
 $('book').addEventListener('click', e => { const p = e.target.closest('.e'); if (p) (EDIT ? openEd : openCard)(+(p.dataset.id || p.dataset.cid)); });
