@@ -565,7 +565,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.39';
+const VER = '0.1.40';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1963,7 +1963,7 @@ $('file').onchange = () => {
 $('book').addEventListener('wheel', e => { if (cfg.dir === 'h') return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('book').scrollBy({left: -e.deltaY}); e.preventDefault(); } }, {passive: false});
 addEventListener('keydown', e => {
   if ($('fsDlg').classList.contains('open')) { if (e.key === 'Escape') { closeFs(); e.preventDefault(); } return; }
-  if ($('pv').classList.contains('open')) {
+  if ($('pv').classList.contains('open') && !e.target.closest('input,textarea,select,[contenteditable]')) {
     if (e.key === 'Escape') { closePV(); e.preventDefault(); }
     if (e.key === 'ArrowLeft') { pvShow(pv.k + 1); e.preventDefault(); }
     if (e.key === 'ArrowRight') { pvShow(pv.k - 1); e.preventDefault(); }
