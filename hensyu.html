@@ -85,7 +85,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .h{font:700 calc(var(--hs)*1em)/1 var(--hf)}
 .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 .tcy.ino{font-weight:700}
-.mk{color:var(--shu);font-size:.68em;letter-spacing:0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;border:1px solid currentColor;border-radius:3px;padding:.15em 0;margin:0 .1em;background:rgba(200,60,40,.07)}
+.mk{color:var(--shu);font-size:.68em;letter-spacing:0;font-family:'Hiragino Sans','Noto Sans JP',sans-serif;border:1px solid currentColor;border-radius:3px;padding:.3em .05em;margin:.15em .1em;background:rgba(200,60,40,.07)}
+.mk .kb{display:none}
 .vt{margin-left:.8em;opacity:.6;font-size:.85em}
 .yk{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;font-weight:700;font-size:.82em;margin-block-start:.35em;letter-spacing:.02em}
 .pm{white-space:nowrap}.pm i{display:inline-block;font:700 .8em/1 var(--hf);font-style:normal;background:var(--ink);color:var(--paper);padding:.14em .1em;margin-inline-start:.3em;border-radius:1px;text-indent:0;letter-spacing:0;vertical-align:middle}
@@ -523,7 +524,7 @@ if (!BK) {                                              // 本が選ばれてい
   };
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.45</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.47</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -568,7 +569,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.45';
+const VER = '0.1.47';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -623,15 +624,17 @@ const xHTML = (t, st) => {   // st={exp}：ページをまたいで分けた語�
   if (!BK.xfmt) return h;
   // 項目の番号：1・2・3…と順に出てくるものだけを、行のはじめに出す（「、3」「］4」のあとでも）
   let exp = st ? st.exp : 1;
-  h = h.replace(/(^|[。」、］）)\s])\s*(\d{1,2})(?=[^\d年月日歳才代世丁町里尺寸石貫])/g, (m, a, d, off) => {
-    const n = +d;
-    if (n === exp || (n === 1 && exp > 2 && /[。」]/.test(a))) { exp = n + 1; return a + (off + a.length > 0 ? '<br>' : '') + '\u0001' + d + '\u0002'; }
+  h = h.replace(/(^|[^\d])\s*(\d{1,2})(?=[^\d年月日歳才代世丁町里尺寸石貫])/g, (m, a, d, off) => {
+    const n = +d, pun = a === '' || /[。」、］）)\s]/.test(a);
+    // 順番どおりの番号（「。」がOCRで抜けていても、2より先の番号ならみとめる）／1〜2こ飛んだ番号（OCRの読みちがいで抜けたとき）
+    const ok = (n === exp && (pun || exp >= 2)) || (pun && n > exp && n <= exp + 2 && exp >= 2) || (n === 1 && exp > 2 && /[。」]/.test(a));
+    if (ok) { exp = n + 1; return a + (off + a.length > 0 ? '<br>' : '') + '\u0001' + d + '\u0002'; }
     return m;
   });
   if (st) st.exp = exp;
   h = h.replace(/(^|[^\d\u0001])(\d{1,2})(?!\d)/g, (m, a, d) => a + '<span class="tcy">' + d + '</span>');
   h = h.replace(/\u0001(\d{1,2})\u0002/g, '<span class="tcy ino">$1</span>');
-  return h.replace(/［(画像アリ|系図アリ)］/g, '<span class="mk">［$1］</span>');
+  return h.replace(/［(画像アリ|系図アリ)］/g, '<span class="mk"><i class="kb">［</i>$1<i class="kb">］</i></span>');   // かっこは見せずに枠だけ（文字にはのこす：ページで分けるときに使う）
 };
 
 // 本ごとの追加の分類：しぼりこみの選択を足す（選択肢は、データにある値を多い順に）
