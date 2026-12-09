@@ -320,6 +320,12 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 #pvBox{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #pvImg{display:block;max-width:none;-webkit-user-drag:none}
 #pvMark{position:absolute;top:2%;bottom:6%;width:46%;border:3px solid rgba(220,70,50,.75);border-radius:4px;pointer-events:none;display:none}
+#pvSel{position:absolute;border:2px dashed #ffd54a;background:rgba(255,213,74,.12);pointer-events:none;display:none;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+#pvStage.cut{cursor:crosshair}
+.pvbar [hidden]{display:none!important}
+.pvbar button.on{background:#8a6d1e;border-color:#ffd54a}
+.card .cimg{position:absolute;border:1px solid var(--rule);background:#fff;box-sizing:border-box}
+.card .cimg img{display:block;width:100%;height:100%;object-fit:contain}
 #pvErr{position:absolute;inset:0;margin:auto;height:fit-content;max-width:30em;padding:16px;text-align:center;line-height:1.7;font-size:15px}
 #pvNote{margin:0;padding:6px 12px 8px;font-size:13px;color:#cfc4aa;background:#1d1912;border-top:1px solid #3d3529}
 .pvlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -460,7 +466,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </aside>
 <div id="cardw" role="dialog" aria-modal="true" aria-label="ことばカード">
   <div class="card" id="card"></div>
-  <div class="cardbtns"><button id="cPrev" title="前の語">◀️前</button><button id="cFs">🔖付箋</button><button id="cSave">📷️画像保存</button><button id="cPage">📖元のページ</button><button id="cClose">❎️閉じる</button><button id="cNext" title="次の語">▶️次</button></div>
+  <div class="cardbtns"><button id="cPrev" title="前の語">◀️前</button><button id="cFs">🔖付箋</button><button id="cSave">📷️画像保存</button><button id="cCopy">📋コピー</button><button id="cLink">🔗リンク</button><button id="cUnclip" hidden>✂切りぬきを外す</button><button id="cPage">📖元のページ</button><button id="cClose">❎️閉じる</button><button id="cNext" title="次の語">▶️次</button></div>
   <div class="cardmsg" id="cMsg"></div>
 </div>
 <datalist id="dl2"><option value="済"><option value="空白"></datalist>
@@ -474,8 +480,8 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </div></div>
 <div id="pv" role="dialog" aria-modal="true" aria-label="底本の画像">
   <div class="pvbar"><span id="pvT"></span><button id="pvNext" title="次のコマ（←）">◀ 次のコマ</button><button id="pvPrev" title="前のコマ（→）">前のコマ ▶</button>
-    <button id="pvFit">🔍全体を見る</button><button id="pvDir" hidden>📁手もとのフォルダ</button><span class="sp"></span><a id="pvNdl" target="_blank" rel="noopener">🏛️国会図書館で見る</a><button id="pvClose">❎️閉じる</button></div>
-  <div id="pvStage"><div id="pvBox"><img id="pvImg" alt="" draggable="false"><div id="pvMark"></div></div><p id="pvErr" hidden></p></div>
+    <button id="pvFit">🔍全体を見る</button><button id="pvBoxB" title="画像の上をドラッグして、切りぬく四角をかきます">□四角でかこむ</button><button id="pvCut" title="いま見えている範囲（四角をかいたときはその中）を切りぬいて、カードにのせます">✂この範囲をカードに</button><button id="pvDir" hidden>📁手もとのフォルダ</button><span class="sp"></span><a id="pvNdl" target="_blank" rel="noopener">🏛️国会図書館で見る</a><button id="pvClose">❎️閉じる</button></div>
+  <div id="pvStage"><div id="pvBox"><img id="pvImg" alt="" draggable="false"><div id="pvMark"></div></div><div id="pvSel"></div><p id="pvErr" hidden></p></div>
   <p id="pvNote"></p>
 </div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box"><h2 id="dlgT"></h2><div class="in" id="dlgB"></div><div class="btns" id="dlgF"></div></div></div>
@@ -527,7 +533,7 @@ if (!BK) {                                              // 本が選ばれてい
   };
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.49</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.50</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -572,7 +578,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.49';
+const VER = '0.1.50';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1403,7 +1409,7 @@ function estimatePages() {
     pageById.set(work[i].id, Math.max(1, Math.min(physP(PEND), Math.floor(x))));
   }
 }
-const pv = {k: 1, s: 1, x: 0, y: 0, side: null, ptr: new Map(), last: null, fit: 1};
+const pv = {k: 1, s: 1, x: 0, y: 0, side: null, ptr: new Map(), last: null, fit: 1, id: null, cut: false, sel: null, a: null};
 const pad4 = n => String(n).padStart(4, '0');
 // 何冊かに分かれた本（BK.vols）：コマは通し番号。巻と巻の中のコマ番号にもどす
 const volOf = k => { if (!BK.vols) return {pid: BK.pid, k, name: ''}; for (const v of BK.vols) if (k <= v.offset + v.n) return {pid: v.pid, k: k - v.offset, name: v.name}; const v = BK.vols[BK.vols.length - 1]; return {pid: v.pid, k: k - v.offset, name: v.name}; };
@@ -1416,7 +1422,47 @@ function komaText(k) {
   const r = 2 * (k - 4), l = r + 1;
   return k + 'コマ　' + (r >= 1 ? '右 ' + pageLabel(r) + '／' : '') + '左 ' + pageLabel(l) + 'ページ';
 }
-function pvApply() { $('pvBox').style.transform = 'translate(' + pv.x + 'px,' + pv.y + 'px) scale(' + pv.s + ')'; }
+function pvApply() { $('pvBox').style.transform = 'translate(' + pv.x + 'px,' + pv.y + 'px) scale(' + pv.s + ')'; if (pv.sel) pvSelDraw({x: pv.x + pv.sel.x * pv.s, y: pv.y + pv.sel.y * pv.s, w: pv.sel.w * pv.s, h: pv.sel.h * pv.s}); }
+/* ---------- 切りぬき：画像パネルの範囲を、もとの画像の画素の四角にする ---------- */
+function pvSelDraw(b) { const s = $('pvSel'); s.style.display = 'block'; s.style.left = b.x + 'px'; s.style.top = b.y + 'px'; s.style.width = b.w + 'px'; s.style.height = b.h + 'px'; }
+function pvSelClear() { pv.sel = null; pv.a = null; const s = document.getElementById('pvSel'); if (s) s.style.display = 'none'; }
+function pvToImg(b) {   // 画面の四角 → 画像の画素の四角（はみ出しは切る）
+  const im = $('pvImg'), iw = im.naturalWidth, ih = im.naturalHeight;
+  let x0 = (b.x - pv.x) / pv.s, y0 = (b.y - pv.y) / pv.s, x1 = (b.x + b.w - pv.x) / pv.s, y1 = (b.y + b.h - pv.y) / pv.s;
+  x0 = Math.max(0, Math.min(iw, x0)); x1 = Math.max(0, Math.min(iw, x1)); y0 = Math.max(0, Math.min(ih, y0)); y1 = Math.max(0, Math.min(ih, y1));
+  return {x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0)};
+}
+const NDL_IIIF = (pid, k) => 'https://dl.ndl.go.jp/api/iiif/' + pid + '/R' + String(k).padStart(7, '0');
+// 切りぬき c = {k, x, y, w, h, iw, ih, n}（n=1 は国会図書館の画像の画素、0 はぎとはぶのコマ画像の画素）
+function clipURL(c) {
+  const vv = volOf(c.k), reg = c.n ? c.x + ',' + c.y + ',' + c.w + ',' + c.h
+    : 'pct:' + [c.x / c.iw, c.y / c.ih, c.w / c.iw, c.h / c.ih].map(v => +(v * 100).toFixed(3)).join(',');
+  return NDL_IIIF(vv.pid, vv.k) + '/' + reg + '/' + (c.n && c.w <= 1400 ? 'full' : '1400,') + '/0/default.jpg';
+}
+function clipFromKoma(c) {   // 国会図書館から取れないとき：ぎとはぶのコマ画像から、このブラウザの中で切りぬく
+  return new Promise((ok, ng) => { const im = new Image(); im.onload = () => {
+    const sx = im.naturalWidth / c.iw, sy = im.naturalHeight / c.ih, cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(c.w * sx)); cv.height = Math.max(1, Math.round(c.h * sy));
+    cv.getContext('2d').drawImage(im, c.x * sx, c.y * sy, c.w * sx, c.h * sy, 0, 0, cv.width, cv.height);
+    ok(cv.toDataURL('image/jpeg', .9)); }; im.onerror = ng; im.src = BK.komaDir + pad4(c.k) + '.jpg'; });
+}
+const clipStr = c => [c.k, c.x, c.y, c.w, c.h, c.iw, c.ih, c.n].join('.');
+function clipParse(s) { const a = (s || '').split('.').map(Number); if (a.length < 8 || a.some(v => !isFinite(v)) || a[3] < 1 || a[4] < 1) return null;
+  return {k: a[0], x: a[1], y: a[2], w: a[3], h: a[4], iw: a[5], ih: a[6], n: a[7]}; }
+function pvCutGo() {
+  const im = $('pvImg'), st = $('pvStage');
+  if (!im.naturalWidth || im.style.visibility === 'hidden') { alert('画像が出てから押してください。'); return; }
+  let b = pv.sel;
+  if (!b) b = pvToImg({x: 0, y: 0, w: st.clientWidth, h: st.clientHeight});
+  if (b.w < 20 || b.h < 20) { alert('切りぬく範囲が小さすぎます。もう少し大きくかこんでください。'); return; }
+  const fromNdl = /dl\.ndl\.go\.jp/.test(im.currentSrc || im.src);
+  const c = Object.assign({k: pv.k, iw: im.naturalWidth, ih: im.naturalHeight, n: fromNdl ? 1 : 0}, b);
+  const id = pv.id != null ? pv.id : cardId != null ? cardId : edId != null ? edId : currentId();
+  if (id == null) return;
+  if (!$('pv').classList.contains('side')) closePV();
+  pv.cut = false; $('pvBoxB').classList.remove('on'); st.classList.remove('cut'); pvSelClear();
+  openCard(id, c);
+}
 function pvFit(mode) {
   const st = $('pvStage'), W = st.clientWidth, H = st.clientHeight, im = $('pvImg'), iw = im.naturalWidth, ih = im.naturalHeight;
   if (!iw) return;
@@ -1508,7 +1554,8 @@ if (BK && BK.iiif === false && EDIT) {
   $('pvDir').oncontextmenu = e => { e.preventDefault(); LOC.pick().then(ok => { if (ok) { pvDirLabel(); pvShow(pv.k); } }, () => {}); };
 }
 function pvShow(k, side) {
-  k = Math.max(1, Math.min(KOMA_N, k)); pv.k = k;
+  k = Math.max(1, Math.min(KOMA_N, k)); pv.k = k; pvSelClear();
+  $('pvBoxB').hidden = $('pvCut').hidden = BK.iiif === false;
   const im = $('pvImg'), mk = $('pvMark');
   const vv = volOf(k);
   const srcs = ['https://dl.ndl.go.jp/api/iiif/' + vv.pid + '/R' + String(vv.k).padStart(7, '0') + '/full/full/0/default.jpg', BK.komaDir + pad4(k) + '.jpg'];
@@ -1531,8 +1578,9 @@ function pvShow(k, side) {
   if (LOC.has()) { $('pvT').textContent = komaText(k) + '　手もとのファイルから読みこみ中…'; LOC.url(k).then(u => { if (pv.k !== k) return; if (u) srcs.unshift(u); im.src = srcs[0]; }, () => { if (pv.k === k) im.src = srcs[0]; }); }
   else im.src = srcs[0];
 }
-function openPV(k, side, note, keepSide) {
+function openPV(k, side, note, keepSide, id) {
   if (!keepSide) $('pv').classList.remove('side');
+  pv.id = id == null ? null : id; pvSelClear();
   if (BK.iiif === false && !EDIT) { const vv = volOf(k); window.open('https://dl.ndl.go.jp/pid/' + vv.pid + '/1/' + vv.k, '_blank', 'noopener'); return; }
   pv.side = side ? {k, s: side} : null;
   $('pvNote').textContent = note || '画像：国立国会図書館デジタルコレクション『' + BK.title + '』' + (BK.vols ? volOf(k).name + '（pid/' + volOf(k).pid + '）' : '（pid/' + BK.pid + '）');
@@ -1540,24 +1588,29 @@ function openPV(k, side, note, keepSide) {
 }
 function openPageOf(id, keep) {
   if (BK.komaCol) { const r = work.find(x => x.id === id), k = r && +r.f[13]; if (!k) return;
-    openPV(k, r.f[14] === '左' ? 'L' : 'R', '「' + (r.f[0] || '') + '」は ' + (r.f[11] ? '底本' + r.f[11] + '、' : '') + komaLbl(k) + 'の' + (r.f[14] || '') + 'ページ　枠はその語があるページ', keep); return; }
+    openPV(k, r.f[14] === '左' ? 'L' : 'R', '「' + (r.f[0] || '') + '」は ' + (r.f[11] ? '底本' + r.f[11] + '、' : '') + komaLbl(k) + 'の' + (r.f[14] || '') + 'ページ　枠はその語があるページ', keep, id); return; }
   const r = work.find(x => x.id === id), ph = pageById.get(id); if (!r || !ph) return;
   const fixed = pageNum(r.f[11] || '');
-  openPV(komaOf(ph), ph % 2 ? 'L' : 'R', '「' + (r.f[0] || '') + '」は ' + pageLabel(ph) + 'ページ' + (fixed ? '（編集で指定）' : 'あたり（推定。前後のページにのっていることもあります）') + '　枠はその語がありそうな側です。', keep);
+  openPV(komaOf(ph), ph % 2 ? 'L' : 'R', '「' + (r.f[0] || '') + '」は ' + pageLabel(ph) + 'ページ' + (fixed ? '（編集で指定）' : 'あたり（推定。前後のページにのっていることもあります）') + '　枠はその語がありそうな側です。', keep, id);
 }
 function closePV() { $('pv').classList.remove('open'); }
 $('pvClose').onclick = () => { closePV(); $('pv').classList.remove('side'); };
 $('pvNext').onclick = () => { pvShow(pv.k + 1); };
 $('pvPrev').onclick = () => { pvShow(pv.k - 1); };
 $('pvFit').onclick = () => pvFit('all');
+$('pvBoxB').onclick = () => { pv.cut = !pv.cut; $('pvBoxB').classList.toggle('on', pv.cut); $('pvStage').classList.toggle('cut', pv.cut); if (!pv.cut && !pv.sel) pvSelClear(); };
+$('pvCut').onclick = pvCutGo;
 $('cPage').onclick = () => openPageOf(cardId);
 const edPageGo = () => { if (BID !== 'shingo') { edShowImg(); return; } const n = pageNum($('e11').value); if (n) { const ph = physP(n); openPV(komaOf(ph), ph % 2 ? 'L' : 'R', pageLabel(ph) + 'ページ（入力した値）'); } else openPageOf(edId); };
 document.addEventListener('click', e => { const b = e.target.closest('.pvlink'); if (b) { e.stopPropagation(); openPV(+b.dataset.k); } }, true);
 {
   const st = $('pvStage');
   st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); pvZoom(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015)); }, {passive: false});
-  st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); pv.ptr.set(e.pointerId, {x: e.clientX, y: e.clientY}); pv.last = null; st.classList.add('drag'); });
+  st.addEventListener('pointerdown', e => { if (pv.cut && !pv.ptr.size) { st.setPointerCapture(e.pointerId); const r = st.getBoundingClientRect(); pv.a = {id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top}; pv.sel = null; pvSelDraw({x: pv.a.x, y: pv.a.y, w: 0, h: 0}); return; }
+    st.setPointerCapture(e.pointerId); pv.ptr.set(e.pointerId, {x: e.clientX, y: e.clientY}); pv.last = null; st.classList.add('drag'); });
   st.addEventListener('pointermove', e => {
+    if (pv.a && pv.a.id === e.pointerId) { const r = st.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const b = {x: Math.min(x, pv.a.x), y: Math.min(y, pv.a.y), w: Math.abs(x - pv.a.x), h: Math.abs(y - pv.a.y)}; pvSelDraw(b); pv.a.b = b; return; }
     if (!pv.ptr.has(e.pointerId)) return;
     const prev = pv.ptr.get(e.pointerId); pv.ptr.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (pv.ptr.size === 1) { pv.x += e.clientX - prev.x; pv.y += e.clientY - prev.y; pvApply(); return; }
@@ -1566,7 +1619,8 @@ document.addEventListener('click', e => { const b = e.target.closest('.pvlink');
     if (pv.last) { pv.x += cx - pv.last.cx; pv.y += cy - pv.last.cy; pvZoom(cx, cy, d / pv.last.d); }
     pv.last = {d, cx, cy};
   });
-  const up = e => { pv.ptr.delete(e.pointerId); pv.last = null; if (!pv.ptr.size) st.classList.remove('drag'); };
+  const up = e => { if (pv.a && pv.a.id === e.pointerId) { const b = pv.a.b; pv.a = null; if (b && b.w > 8 && b.h > 8) pv.sel = pvToImg(b); else pvSelClear(); return; }
+    pv.ptr.delete(e.pointerId); pv.last = null; if (!pv.ptr.size) st.classList.remove('drag'); };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   st.addEventListener('dblclick', e => { const r = st.getBoundingClientRect(); if (pv.s > pv.fit * 1.3) pvFit('all'); else pvZoom(e.clientX - r.left, e.clientY - r.top, 2.4); });
   addEventListener('resize', () => { if ($('pv').classList.contains('open')) pvFit('all'); });
@@ -2159,15 +2213,16 @@ $('schList').onclick = e => { const b = e.target.closest('.schrow'); if (!b) ret
 $('edToolsM').addEventListener('click', e => { if (e.target.closest('button')) $('flt').classList.remove('open'); }, true);
 
 /* ---------- ことばカード ---------- */
-let cardId = null;
-function openCard(id) {
+let cardId = null, cardClip = null;
+function openCard(id, clip) {
   const r = work.find(x => x.id === id); if (!r) return;
-  cardId = id; const f = r.f; $('cMsg').textContent = '';
+  cardId = id; cardClip = clip || null; const f = r.f; $('cMsg').textContent = '';
   const tags = cfg.tags.slice().sort((a, b) => a - b).map(i => f[i]).filter(Boolean).join('・');
   $('card').innerHTML = '<div class="cin"><div class="ch">' + (BK.ruby && f[12] && KANJI.test(f[0]) ? '<ruby>' + esc(f[0]) + '<rt>' + esc(f[12]) + '</rt></ruby>' : esc(f[0])) + (BK.yomiAfter && f[12] ? '<b class="yk">' + esc(f[12]) + '</b>' : '') + (pmOn() ? pmHtml(f) : '') + '</div><div class="cx">' + xHTML(f[1]) + '</div>' + (tags ? '<div class="ct">〔' + esc(tags) + '〕</div>' : '') + '</div>' +
-    '<div class="cs">' + esc(BK.credit) + '</div>';
+    '<div class="cs">' + esc(BK.credit) + (cardClip ? '　原本の画像：国立国会図書館デジタルコレクション' : '') + '</div>';
   const ph0 = pageById.get(id); $('cPage').textContent = BK.komaCol ? ((BK.iiif === false ? '🏛国会図書館で見る' : '📖元のページ') + (+f[13] ? '（' + (f[11] ? f[11] + '・' : '') + komaLbl(+f[13]) + '）' : '')) : ph0 ? '📖元のページ（' + pageLabel(ph0) + '）' : '📖元のページ';
-  $('cardw').classList.add('open'); updFsBtns();
+  $('cardw').classList.add('open'); updFsBtns(); $('cUnclip').hidden = !cardClip;
+  if (cardClip) placeClip($('card'), cardClip);
   const c = $('card'), ci = c.querySelector('.cin'), minS = Math.max(11, Math.round(cfg.fs)); let s = 30;
   const over = () => ci.scrollWidth > ci.clientWidth + 1 || ci.scrollHeight > ci.clientHeight + 1;
   c.classList.add('fitting'); c.style.fontSize = s + 'px';
@@ -2180,6 +2235,26 @@ function openCard(id) {
   c.classList.remove('fitting');
   const cs = c.querySelector('.cs'); let k = 0.58; cs.style.fontSize = k + 'em';
   while (k > 0.3 && (cs.scrollHeight > cs.clientHeight + 1 || cs.scrollWidth > cs.clientWidth + 1)) { k -= 0.02; cs.style.fontSize = k + 'em'; }
+}
+function placeClip(c, clip) {   // 縦長の切りぬきは文字の横、横長は文字の上。大きすぎるときはわくに合わせて縮める
+  const cs = getComputedStyle(c), pt = parseFloat(cs.paddingTop), pr = parseFloat(cs.paddingRight), pb = parseFloat(cs.paddingBottom), pl = parseFloat(cs.paddingLeft);
+  const W = c.clientWidth - pl - pr, H = c.clientHeight - pt - pb, ar = clip.w / clip.h, gap = 14, yoko = cfg.dir === 'h';
+  const ci = c.querySelector('.cin'), box = document.createElement('div'); box.className = 'cimg';
+  let bw, bh, bx, by;
+  if (ar < 1) { bw = Math.min(H * ar, W * .45); bh = bw / ar; by = pt + (H - bh) / 2; bx = yoko ? pl : pl + W - bw;
+    ci.style.position = 'relative'; ci.style.width = (W - bw - gap) + 'px'; if (yoko) ci.style.left = (bw + gap) + 'px'; else ci.style.right = (bw + gap) + 'px'; }
+  else { bh = Math.min(W / ar, H * .45); bw = bh * ar; by = pt; bx = pl + (W - bw) / 2;
+    ci.style.position = 'relative'; ci.style.height = (H - bh - gap) + 'px'; ci.style.top = (bh + gap) + 'px'; }
+  Object.assign(box.style, {left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px'});
+  const img = document.createElement('img'); img.alt = '原本の切りぬき'; img.crossOrigin = 'anonymous';
+  let step = 0;
+  img.onerror = () => {
+    step++;
+    if (step === 1) { img.removeAttribute('crossorigin'); img.src = clipURL(clip); return; }   // 画像保存には入らないかも。でも表示はする
+    if (step === 2) { clipFromKoma(clip).then(u => { img.src = u; }, () => { $('cMsg').textContent = '原本の画像を読みこめませんでした'; }); return; }
+    $('cMsg').textContent = '原本の画像を読みこめませんでした';
+  };
+  img.src = clipURL(clip); box.appendChild(img); c.appendChild(box);
 }
 function cardMove(d) { const k = list.findIndex(x => x.id === cardId); const r = list[k + d]; if (r) { openCard(r.id); jump(r.id, false); } }
 $('cPrev').onclick = () => cardMove(-1); $('cNext').onclick = () => cardMove(1);
@@ -2202,6 +2277,27 @@ if (BK.omo && BK.omo.length) {
   };
 }
 $('cSave').onclick = () => saveCardPNG();
+$('cUnclip').onclick = () => openCard(cardId);
+$('cCopy').onclick = async () => {
+  const msg = t => $('cMsg').textContent = t;
+  if (!navigator.clipboard || !window.ClipboardItem) { msg('このブラウザではコピーできません。「📷️画像保存」を使ってください'); return; }
+  try { msg('画像を作っています…'); await navigator.clipboard.write([new ClipboardItem({'image/png': makeCardBlob()})]); msg('コピーしました。LINEやメールにそのまま貼れます' + (cardTaint ? '（原本の画像は入っていません）' : '')); }
+  catch (e) { msg('コピーできませんでした。「📷️画像保存」を使ってください'); }
+};
+function cardLink() {
+  const r = work.find(x => x.id === cardId); if (!r) return '';
+  const u = new URL(location.href); u.hash = '';
+  if (EDIT || /hensyu/.test(u.pathname)) u.pathname = u.pathname.replace(/[^/]*$/, 'index.html');
+  if (location.protocol === 'file:' || EMBED) { u.href = 'https://tokyo26-sudo.github.io/jisho-hondana/'; }
+  const P = new URLSearchParams(); if (BID) P.set('book', BID);
+  P.set('i', work.indexOf(r) + 1); P.set('w', r.f[0]); P.set('card', '1'); if (cardClip) P.set('clip', clipStr(cardClip));
+  u.search = P.toString(); return u.href;
+}
+$('cLink').onclick = async () => {
+  const s = cardLink(); if (!s) return;
+  try { await navigator.clipboard.writeText(s); $('cMsg').textContent = 'リンクをコピーしました。開いた人にも、このカードが出ます'; }
+  catch (e) { prompt('このリンクをコピーしてください', s); }
+};
 /* ---------- カードを画像にする（縦書きを1文字ずつ描く） ---------- */
 const ROT = new Set('ー－—―〜～…‥（）「」『』［］【】〔〕()<>[]{}=＝-~');
 const PUNC = new Set('、。，．');
@@ -2244,10 +2340,31 @@ function drawCardH(x, o) {
   x.fillText(cred, cxl, (crr.bottom - cr.top) * S - csz * .75);
   x.strokeStyle = rule; x.lineWidth = S; x.beginPath(); x.moveTo(cxl, ly + S / 2); x.lineTo(cxl + cw, ly + S / 2); x.stroke();
 }
+let cardTaint = false;
+function clipImgReady() {   // 画像保存用：国会図書館がほかのサイトでの利用をゆるしていれば描ける
+  const el = $('card').querySelector('.cimg img');
+  if (!el) return Promise.resolve(null);
+  const wait = () => new Promise(ok => { if (el.complete && el.naturalWidth) ok(); else { el.addEventListener('load', ok, {once: true}); el.addEventListener('error', ok, {once: true}); setTimeout(ok, 8000); } });
+  return wait().then(() => {
+    if (!el.naturalWidth) return null;
+    if (el.src.startsWith('data:') || el.crossOrigin === 'anonymous') return el;
+    return null;
+  });
+}
 async function saveCardPNG() {
-  const r = work.find(x => x.id === cardId); if (!r) return;
   const msg = t => $('cMsg').textContent = t;
+  const r = work.find(x => x.id === cardId); if (!r) return;
   msg('画像を作っています…');
+  let blob; try { blob = await makeCardBlob(); } catch (e) { msg('保存できませんでした'); return; }
+  const f = r.f, name = BK.short + '_' + (f[0] || 'card').replace(/[\\/:*?"<>|\s]/g, '') + '.png';
+  const tail = cardTaint ? '（原本の画像は、国会図書館の設定で入れられませんでした）' : '';
+  if (dlNs) { try { await dlNs.save({filename: name, data: blob}); msg('保存しました' + tail); } catch (e) { msg(e && e.code === 'declined' ? '保存をやめました' : '保存できませんでした'); } return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg('保存しました' + tail); }
+  catch (e) { msg('保存できませんでした'); }
+}
+async function makeCardBlob() {
+  const r = work.find(x => x.id === cardId); if (!r) throw new Error('no card');
+  const clipEl = cardClip ? await clipImgReady() : null; cardTaint = !!cardClip && !clipEl;
   const c = $('card'), cr = c.getBoundingClientRect(), cs = getComputedStyle(c);
   const credEl = c.querySelector('.cs'), ccs = getComputedStyle(credEl), crr = credEl.getBoundingClientRect();
   const S = Math.max(2, 1600 / cr.width), W = Math.round(cr.width * S), H = Math.round(cr.height * S);
@@ -2262,7 +2379,15 @@ async function saveCardPNG() {
   x.fillStyle = paper; x.fillRect(0, 0, W, H);
   x.strokeStyle = rule; x.lineWidth = S; x.strokeRect(S / 2, S / 2, W - S, H - S);
   x.strokeStyle = ink; x.strokeRect(6.5 * S, 6.5 * S, W - 13 * S, H - 13 * S);
-  const pt = parseFloat(cs.paddingTop) * S, pr = parseFloat(cs.paddingRight) * S, pb = parseFloat(cs.paddingBottom) * S, pl = parseFloat(cs.paddingLeft) * S;
+  let pt = parseFloat(cs.paddingTop) * S, pr = parseFloat(cs.paddingRight) * S, pb = parseFloat(cs.paddingBottom) * S, pl = parseFloat(cs.paddingLeft) * S;
+  if (cardClip) {   // 文字は切りぬきをよけたところに。切りぬきは画面と同じ場所に描く
+    const q = c.querySelector('.cin').getBoundingClientRect();
+    pt = (q.top - cr.top) * S; pb = (cr.bottom - q.bottom) * S; pl = (q.left - cr.left) * S; pr = (cr.right - q.right) * S;
+    const bx = c.querySelector('.cimg'); if (bx) { const b = bx.getBoundingClientRect(), X = (b.left - cr.left) * S, Y = (b.top - cr.top) * S, BW = b.width * S, BH = b.height * S;
+      x.fillStyle = '#fff'; x.fillRect(X, Y, BW, BH);
+      if (clipEl) { try { x.drawImage(clipEl, X, Y, BW, BH); } catch (e) { cardTaint = true; } }
+      x.strokeStyle = rule; x.lineWidth = S; x.strokeRect(X, Y, BW, BH); }
+  }
   if (cfg.dir === 'h') { drawCardH(x, {W, H, S, pt, pr, pb, pl, hfam, bfam, hs, ink, sub, rule, f, tags, cred, cr, crr, ccs}); }
   else {
   const X0 = W - pr, XL = pl, Y0 = pt, YB = H - pb;
@@ -2326,11 +2451,7 @@ async function saveCardPNG() {
   x.strokeStyle = rule; x.lineWidth = S; const lx = (crr.right - cr.left) * S - S / 2;
   x.beginPath(); x.moveTo(lx, cy0); x.lineTo(lx, (crr.bottom - cr.top) * S); x.stroke();
   }
-  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
-  const name = BK.short + '_' + (f[0] || 'card').replace(/[\\/:*?"<>|\s]/g, '') + '.png';
-  if (dlNs) { try { await dlNs.save({filename: name, data: blob}); msg('保存しました'); } catch (e) { msg(e && e.code === 'declined' ? '保存をやめました' : '保存できませんでした'); } return; }
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg('保存しました'); }
-  catch (e) { msg('保存できませんでした'); }
+  return await new Promise((res, ng) => { try { cv.toBlob(b => b ? res(b) : ng(new Error('blob')), 'image/png'); } catch (e) { ng(e); } });
 }
 
 
@@ -2389,7 +2510,9 @@ if (BK.ruby) {                                           // 読みがなの表�
   $('sRuby').onchange = () => { cfg.ruby = $('sRuby').checked; saveCfg(); typeset(currentId()); };
 }
 setMode(); applyLook(false); updFlt();
-Promise.all([EDIT ? edLoad() : loadPublished(), needFont(cfg.bf), needFont(cfg.hf), document.fonts ? document.fonts.ready : 0]).then(needGlyphs).then(() => { fillExtra(); typeset(startId()); fsFromHash(); });
+Promise.all([EDIT ? edLoad() : loadPublished(), needFont(cfg.bf), needFont(cfg.hf), document.fonts ? document.fonts.ready : 0]).then(needGlyphs).then(() => { fillExtra(); typeset(startId()); fsFromHash(); cardFromURL(); });
+function cardFromURL() { const P = new URLSearchParams(location.search); if (!P.get('card')) return; const id = startId(); if (id == null) return;
+  const c = BK.iiif === false ? null : clipParse(P.get('clip')); setTimeout(() => openCard(id, c), 300); }
 function startId() {   // ?i=行&w=見出し の語から開く（串刺し検索・外からのリンク）
   const P = new URLSearchParams(location.search), i = +P.get('i'), w = P.get('w');
   if (!i && !w) return undefined;
