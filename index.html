@@ -524,7 +524,7 @@ if (!BK) {                                              // 本が選ばれてい
   };
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.47</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.48</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -569,7 +569,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.47';
+const VER = '0.1.48';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -619,23 +619,32 @@ const DEF = {dir: 'v', tsume: 'auto', cols: '2', fs: 15, hs: 1.15, bf: 'shippori
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 解説の表示：本ごとの書きかたの直し（BK.xfmt）。系統の番号（1 2 3…）の前で改行し、算用数字は縦に立てる。［画像アリ］などの印は色を変える
-const xHTML = (t, st) => {   // st={exp}：ページをまたいで分けた語の、番号の続き
-  let h = esc(t);
-  if (!BK.xfmt) return h;
-  // 項目の番号：1・2・3…と順に出てくるものだけを、行のはじめに出す（「、3」「］4」のあとでも）
-  let exp = st ? st.exp : 1;
-  h = h.replace(/(^|[^\d])\s*(\d{1,2})(?=[^\d年月日歳才代世丁町里尺寸石貫])/g, (m, a, d, off) => {
-    const n = +d, pun = a === '' || /[。」、］）)\s]/.test(a);
-    // 順番どおりの番号（「。」がOCRで抜けていても、2より先の番号ならみとめる）／1〜2こ飛んだ番号（OCRの読みちがいで抜けたとき）
-    const ok = (n === exp && (pun || exp >= 2)) || (pun && n > exp && n <= exp + 2 && exp >= 2) || (n === 1 && exp > 2 && /[。」]/.test(a));
-    if (ok) { exp = n + 1; return a + (off + a.length > 0 ? '<br>' : '') + '\u0001' + d + '\u0002'; }
-    return m;
-  });
-  if (st) st.exp = exp;
-  h = h.replace(/(^|[^\d\u0001])(\d{1,2})(?!\d)/g, (m, a, d) => a + '<span class="tcy">' + d + '</span>');
-  h = h.replace(/\u0001(\d{1,2})\u0002/g, '<span class="tcy ino">$1</span>');
-  return h.replace(/［(画像アリ|系図アリ)］/g, '<span class="mk"><i class="kb">［</i>$1<i class="kb">］</i></span>');   // かっこは見せずに枠だけ（文字にはのこす：ページで分けるときに使う）
+// 項目の番号：文の中の数字から「1・2・3…」といちばん長く続く並びをさがす（1つ2つ飛んでもよい）。返すのは位置（生の文の中）
+function numPicks(t, exp) {
+  const C = [], re = /(^|[^\d])(\s*)(\d{1,2})(?=[^\d年月日歳才代世丁町里尺寸石貫度番號号])/g; let mm;
+  while ((mm = re.exec(t))) { C.push({i: mm.index + mm[1].length, len: mm[2].length + mm[3].length, n: +mm[3], pun: mm[1] === '' || /[。」、］）)\s]/.test(mm[1])}); re.lastIndex = mm.index + mm[0].length; }
+  const sc = [], pv = [];
+  for (let j = 0; j < C.length; j++) {
+    const c = C[j]; sc[j] = -1; pv[j] = -1;
+    if (c.n >= exp && c.n <= exp + 2) sc[j] = 1 + (c.pun ? 0.5 : 0) - (c.n - exp) * 0.3;
+    for (let k = 0; k < j; k++) { const d = c.n - C[k].n; if (sc[k] > 0 && d >= 1 && d <= 3) { const v = sc[k] + 1 + (c.pun ? 0.5 : 0) - (d - 1) * 0.4; if (v > sc[j]) { sc[j] = v; pv[j] = k; } } }
+  }
+  let best = -1; for (let j = 0; j < C.length; j++) if (sc[j] > 1.2 && (best < 0 || sc[j] > sc[best])) best = j;
+  const P = []; for (let j = best; j >= 0; j = pv[j]) P.unshift(C[j]);
+  if (P.length === 1 && !P[0].pun && P[0].n !== exp) P.length = 0;
+  return P;
+}
+const xRest = x => esc(x).replace(/(^|[^\d])(\d{1,2})(?!\d)/g, (m, a, d) => a + '<span class="tcy">' + d + '</span>')
+  .replace(/［(画像アリ|系図アリ)］/g, '<span class="mk"><i class="kb">［</i>$1<i class="kb">］</i></span>');   // かっこは見せずに枠だけ（文字にはのこす）
+// st={exp}：ページをまたいで分けた語の、番号の続き／P：番号の位置（分けたときに、もとの語で見つけたものを使う）
+const xHTML = (t, st, P) => {
+  if (!BK.xfmt) return esc(t);
+  P = P || numPicks(t, st ? st.exp : 1);
+  let o = '', last = 0;
+  for (const p of P) { o += xRest(t.slice(last, p.i)) + (p.i > 0 ? '<br>' : '') + '<span class="tcy ino">' + p.n + '</span>'; last = p.i + p.len; if (st) st.exp = p.n + 1; }
+  return o + xRest(t.slice(last));
 };
+const picksOf = el => el.dataset.pk ? JSON.parse(el.dataset.pk) : numPicks(el.querySelector('.x').textContent, +(el.dataset.ex0 || 1));
 
 // 本ごとの追加の分類：しぼりこみの選択を足す（選択肢は、データにある値を多い順に）
 let setPend = false, fltPend = false;
@@ -987,10 +996,10 @@ function buildChunk(c, job) {
     const hwText = e => { const h = e.querySelector('.h'); if (!h) return e.dataset.hw || ''; const cc = h.cloneNode(true); cc.querySelectorAll('rt').forEach(x => x.remove()); return cc.textContent; };
     const splitAt = (idx, k, rec) => {
       const src = queue[idx], fx = src.querySelector('.x').textContent, tg = src.querySelector('.t');
-      const st = {exp: +(src.dataset.ex0 || 1)};
-      const a = src.cloneNode(true); a.querySelector('.t')?.remove(); a.querySelector('.x').innerHTML = xHTML(fx.slice(0, k), st);
+      const P = picksOf(src), Pa = P.filter(p => p.i < k), Pb = P.filter(p => p.i >= k).map(p => Object.assign({}, p, {i: p.i - k}));
+      const a = src.cloneNode(true); a.querySelector('.t')?.remove(); a.querySelector('.x').innerHTML = xHTML(fx.slice(0, k), null, Pa); a.dataset.pk = JSON.stringify(Pa);
       const b = document.createElement('p'); b.className = src.className + ' cont'; b.dataset.cid = src.dataset.id || src.dataset.cid; b.dataset.hw = hwText(src);
-      b.dataset.ex0 = st.exp; b.innerHTML = '<span class="x">' + xHTML(fx.slice(k), st) + '</span>' + (tg ? tg.outerHTML : '');
+      b.dataset.pk = JSON.stringify(Pb); b.innerHTML = '<span class="x">' + xHTML(fx.slice(k), null, Pb) + '</span>' + (tg ? tg.outerHTML : '');
       queue.splice(idx, 1, a, b); if (rec) splits.push([idx, k]);
     };
     const onePage = () => {
@@ -1002,9 +1011,9 @@ function buildChunk(c, job) {
       const tgt = i + lo, sr = queue[tgt];
       if ((lo === 0 || (lo === 1 && queue[i].classList.contains('kh'))) && sr && sr.classList.contains('e') && sr.querySelector('.x')) {
         const fx = sr.querySelector('.x').textContent, a = sr.cloneNode(true); a.querySelector('.t')?.remove();
-        const ax = a.querySelector('.x'); setN(lo); mb.appendChild(a);
+        const ax = a.querySelector('.x'), PP = picksOf(sr); setN(lo); mb.appendChild(a);
         let l = 0, h = fx.length;
-        while (l < h) { const m = (l + h + 1) >> 1; ax.innerHTML = xHTML(fx.slice(0, m), {exp: +(sr.dataset.ex0 || 1)}); if (!over()) l = m; else h = m - 1; }
+        while (l < h) { const m = (l + h + 1) >> 1; ax.innerHTML = xHTML(fx.slice(0, m), null, PP.filter(p => p.i + p.len <= m)); if (!over()) l = m; else h = m - 1; }
         mb.removeChild(a);
         if (l >= fx.length) l = fx.length - 1;
         while (l > 1 && NOSTART.has(fx[l])) l--;
