@@ -70,6 +70,15 @@ body.tsR #wrap{flex-direction:row-reverse!important}body.tsR #tsume button{borde
 .sugb{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-top:1px solid var(--rule);padding:7px 4px;cursor:pointer;font-size:15px}
 .sugb:hover{background:color-mix(in srgb,var(--shu) 12%,transparent)}
 .sugb b{flex:none}.sugb small{color:var(--sub);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.sugb i{flex:none;font-style:normal;font-size:11px;color:#fff;background:var(--shu);border-radius:3px;padding:0 4px}
+.pkb{display:block;width:100%;text-align:left;font:inherit;font-size:15px;padding:8px 10px;margin:2px 0 10px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink);cursor:pointer}
+.pkb::after{content:'▾';float:right;opacity:.6}
+#pkw{position:fixed;z-index:30;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;max-height:min(70vh,520px)}
+#pkw[hidden]{display:none}
+#pkw input{font:inherit;font-size:16px;margin:8px;padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:#fff;color:#222}
+#pkL{overflow:auto;padding:0 4px 6px}
+#pkL button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--rule);padding:7px 8px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+#pkL button:hover,#pkL button.cur{background:color-mix(in srgb,var(--shu) 14%,transparent)}
+#pkL button small{color:var(--sub)}#pkL p{margin:6px 8px;color:var(--sub);font-size:13px}
 .gjt{border-collapse:collapse;width:100%;font-size:14px}
 .gjt th,.gjt td{border:1px solid var(--rule);text-align:center;padding:3px 2px}
 .gjt th{background:color-mix(in srgb,var(--ink) 10%,transparent);font-weight:700}
@@ -397,7 +406,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </head>
 <body>
 <div class="bar">
-  <h1><span class="tt">新らしい言葉は何んでもわかる</span><span class="edbadge edonly">編集用</span><small>大正十五年・新語硏究會編 ― 縦書きビュワー</small></h1>
+  <button class="btn" id="bTop" title="辞書の本棚（トップ）へもどる" aria-label="辞書の本棚へもどる">🔝</button><h1><span class="tt">新らしい言葉は何んでもわかる</span><span class="edbadge edonly">編集用</span><small>大正十五年・新語硏究會編 ― 縦書きビュワー</small></h1>
   <div class="grp srch">
     <input type="search" id="q" placeholder="検索（旧字・新字どちらでも）" aria-label="検索">
     <select id="qm" aria-label="見出しの合わせかた" title="見出しの合わせかた（記号でも：*かつ＝後方　とん*＝前方　=とんかつ＝完全）"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select>
@@ -462,6 +471,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
   <div class="scrl" id="gjdB"></div>
 </aside>
 <div id="qSug" hidden></div>
+<div id="pkw" hidden><input type="search" id="pkQ" placeholder="打ってしぼる" aria-label="打ってしぼる"><div id="pkL"></div></div>
 <aside id="fsd" aria-label="付箋">
   <div class="top"><b id="fsdT">🔖付箋</b><button class="btn" id="fsdClose" aria-label="閉じる">✕</button></div>
   <div class="scrl" id="fsdList"></div>
@@ -488,7 +498,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </aside>
 <div id="cardw" role="dialog" aria-modal="true" aria-label="ことばカード">
   <div class="card" id="card"></div>
-  <div class="cardbtns"><button id="cPrev" title="前の語">◀️前</button><button id="cFs">🔖付箋</button><button id="cSave">📷️画像保存</button><button id="cCopy">📋コピー</button><button id="cLink">🔗リンク</button><button id="cUnclip" hidden>✂切りぬきを外す</button><button id="cAdd" hidden>＋続きを足す</button><button id="cUndo" hidden>↶最後の1枚をとりけす</button><button id="cSel" title="カードの本文をなぞって選んでから押します">✂選んだところだけ</button><button id="cFull" hidden>全文にもどす</button><select id="cShape" aria-label="カードの形"><option value="n">形：ふつう</option><option value="w">形：横長</option><option value="ww">形：もっと横長</option><option value="auto">形：おまかせ</option></select><button id="cPage">📖元のページ</button><button id="cClose">❎️閉じる</button><button id="cNext" title="次の語">▶️次</button></div>
+  <div class="cardbtns"><button id="cPrev" title="前の語">◀️前</button><button id="cFs">🔖付箋</button><button id="cSave">📷️画像保存</button><button id="cCopy">📋コピー</button><button id="cLink">🔗リンク</button><button id="cUnclip" hidden>✂切りぬきを外す</button><button id="cAdd" hidden>＋続きを足す</button><button id="cUndo" hidden>↶最後の1枚をとりけす</button><button id="cSel" title="カードの本文をなぞって選んでから押します">✂選んだところだけ</button><button id="cFull" hidden>全文にもどす</button><select id="cShape" aria-label="カードの形"><option value="n">形：ふつう</option><option value="w">形：横長</option><option value="ww">形：もっと横長</option><option value="www">形：とても横長</option><option value="auto">形：おまかせ</option></select><button id="cPage">📖元のページ</button><button id="cClose">❎️閉じる</button><button id="cNext" title="次の語">▶️次</button></div>
   <div class="cardmsg" id="cMsg"></div>
 </div>
 <datalist id="dl2"><option value="済"><option value="空白"></datalist>
@@ -555,7 +565,7 @@ if (!BK) {                                              // 本が選ばれてい
   };
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.54</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.55</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).filter(([id, b]) => !b.hide).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -600,7 +610,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.54';
+const VER = '0.1.55';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -704,8 +714,7 @@ function fillExtra() {
     else if (nm === '郡' && kj != null) {
       if (kv) a = a.filter(([v]) => v.startsWith(kv)).sort((x, y) => x[0].localeCompare(y[0], 'ja'));
       else {
-        const o = new Option('（多い順に' + GUN_MAX + 'まで。旧国を選ぶと、その国の郡が全部出ます）', ''); o.disabled = true; sel.add(o);
-        a = a.slice(0, GUN_MAX);
+        // 旧国を選んでいないときは、全部の郡を多い順に（小窓で打ってしぼれる）
       }
     }
     a.forEach(([v, n]) => sel.add(new Option(v + '（' + n + '）', v)));
@@ -1513,7 +1522,9 @@ function pvCutGo() {
   if (id == null) return;
   if (!$('pv').classList.contains('side')) closePV();
   pv.cut = false; $('pvBoxB').classList.remove('on'); st.classList.remove('cut'); pvSelClear(); pvAddMode(false);
-  if (add) openCard(id, cardClips.concat([c]), cardSel, true); else openCard(id, [c], id === cardId ? cardSel : null, id === cardId);
+  if (id !== cardId) cardShape = 'n';
+  if (cardShape === 'n') cardShape = 'auto';   // 切りぬきが小さくならないように、横にのばせる「おまかせ」にする（あとで形を選びなおせる）
+  if (add) openCard(id, cardClips.concat([c]), cardSel, true); else openCard(id, [c], id === cardId ? cardSel : null, true);
 }
 function pvFit(mode) {
   const st = $('pvStage'), W = st.clientWidth, H = st.clientHeight, im = $('pvImg'), iw = im.naturalWidth, ih = im.naturalHeight;
@@ -2356,7 +2367,40 @@ $('bMore').onclick = () => { updFlt(); drawer('flt'); };
 $('fltClose').onclick = $('fltOk').onclick = () => $('flt').classList.remove('open');   // 閉じると、変えた条件でしぼりこむ
 $('fltGo').onclick = () => flushFlt();   // 開いたまま、しぼりこむ
 $('fltReset').onclick = () => { if (!FIDS.some(i => $(i).value)) return; for (const i of FIDS) $(i).value = ''; fltPend = true; updFlt(); };
+/* 候補が多いしぼりこみ（郡・家紋など）は、プルダウンのかわりにボタン。押すと小窓が開いて、打ってしぼれる */
+const PK_MIN = 40, pkSels = () => EXF.filter(id => $(id).options.length > PK_MIN);
+let pkCur = null;
+function pkSync() {
+  for (const id of EXF) {
+    const sel = $(id), use = sel.options.length > PK_MIN; let b = $('pk_' + id);
+    if (use && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pkb'; b.id = 'pk_' + id; sel.after(b); b.onclick = () => pkOpen(id); }
+    if (b) { b.hidden = !use; sel.hidden = use; if (use) b.textContent = sel.selectedOptions[0] ? sel.selectedOptions[0].text : ''; }
+  }
+}
+function pkOpen(id) {
+  pkCur = id; const w = $('pkw'), b = $('pk_' + id), r = b.getBoundingClientRect();
+  w.hidden = false; w.style.left = Math.max(4, Math.min(innerWidth - 324, r.left)) + 'px'; w.style.width = Math.min(320, innerWidth - 8) + 'px';
+  const below = innerHeight - r.bottom; if (below > 260) { w.style.top = (r.bottom + 4) + 'px'; w.style.bottom = ''; } else { w.style.top = ''; w.style.bottom = (innerHeight - r.top + 4) + 'px'; }
+  $('pkQ').value = ''; pkList(); setTimeout(() => $('pkQ').focus(), 30);
+}
+function pkList() {
+  const sel = $(pkCur), q = norm($('pkQ').value.trim()), MAXL = 300; let n = 0, html = '';
+  let os = [...sel.options].filter(o => !o.disabled && (!q || (o.value && norm(o.text).includes(q))));
+  const cnt = o => { const m = o.text.match(/（(\d+)）$/); return m ? +m[1] : 0; };
+  if (q) os.sort((x, y) => cnt(y) - cnt(x));   // 打ったときは、語の多い順に
+  for (const o of os) {
+    if (++n > MAXL) continue;
+    const m = o.text.match(/^(.*)（(\d+)）$/);
+    html += '<button type="button" data-v="' + esc(o.value) + '"' + (o.value === sel.value ? ' class="cur"' : '') + '>' + (m ? esc(m[1]) + '<small>' + m[2] + '語</small>' : esc(o.text)) + '</button>';
+  }
+  $('pkL').innerHTML = (html || '<p>見つかりません</p>') + (n > MAXL ? '<p>ほか ' + (n - MAXL) + ' 件。打ってしぼってください</p>' : '');
+}
+$('pkQ').oninput = pkList;
+$('pkQ').onkeydown = e => { if (e.key === 'Escape') { $('pkw').hidden = true; } else if (e.key === 'Enter') { const b = $('pkL').querySelector('button'); if (b) b.click(); } };
+$('pkL').onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; const sel = $(pkCur); sel.value = b.dataset.v; $('pkw').hidden = true; sel.dispatchEvent(new Event('change')); };
+document.addEventListener('pointerdown', e => { if (!$('pkw').hidden && !e.target.closest('#pkw') && !e.target.closest('.pkb')) $('pkw').hidden = true; });
 function updFlt() {
+  pkSync();
   const n = FIDS.filter(i => $(i).value).length;
   $('fltN').textContent = n || ''; $('fltStat').textContent = (n ? 'しぼりこみ中（' + n + 'つ）' : '') + (fltPend ? '　「しぼりこむ」か「閉じる」で、しぼりこみます' : '');
 }
@@ -2386,7 +2430,7 @@ $('edToolsM').addEventListener('click', e => { if (e.target.closest('button')) $
 
 /* ---------- ことばカード ---------- */
 let cardId = null, cardClips = [], cardSel = null, cardShape = 'n';
-const SHAPES = {w: 16 / 9, ww: 2};
+const SHAPES = {w: 16 / 9, ww: 2, www: 3};
 // 見せる本文：選んだところだけのときは前後に「……」。番号のところは改行（画像にするときは \n）
 function cardBody(f) {
   const full = f[1], a = cardSel ? cardSel.a : 0, b = cardSel ? cardSel.b : full.length, t = full.slice(a, b);
@@ -2410,15 +2454,16 @@ function openCard(id, clips, sel, keepShape) {
   $('cFull').hidden = !cardSel;
   const f = r.f, ph0 = pageById.get(id);
   $('cPage').textContent = BK.komaCol ? ((BK.iiif === false ? '🏛国会図書館で見る' : '📖元のページ') + (+f[13] ? '（' + (f[11] ? f[11] + '・' : '') + komaLbl(+f[13]) + '）' : '')) : ph0 ? '📖元のページ（' + pageLabel(ph0) + '）' : '📖元のページ';
-  if (cardShape === 'auto') {   // おまかせ：3つの形をためして、文字がいちばん大きく出る形に
+  if (cardShape === 'auto') {   // おまかせ：形をためして、文字がいちばん大きく出る形に。切りぬきがあるときは、切りぬきが大きく出ることも見る
     let best = null;
-    ['n', 'w', 'ww'].forEach((k, i) => { const o = renderCard(r, k), sc = o.scroll ? i : 1000 + o.s - i * .01;   // スクロールが出ない形で文字がいちばん大きいもの。どれも出るなら、いちばん横長
+    (cardClips.length ? ['n', 'w', 'ww', 'www'] : ['n', 'w', 'ww']).forEach((k, i) => { const o = renderCard(r, k), im = +($('card').dataset.img || 0);
+      const sc = (o.scroll ? i : 1000 + o.s - i * .01) + (cardClips.length ? Math.min(im, .9) * 60 : 0);   // スクロールが出ない形で文字がいちばん大きいもの。どれも出るなら、いちばん横長
       if (!best || sc > best.sc + (o.scroll ? 0 : .5)) best = {k, sc}; });
     renderCard(r, best.k, true);
   } else renderCard(r, cardShape, true);
 }
 function renderCard(r, shape, fin) {
-  const c = $('card'), f = r.f;
+  const c = $('card'), f = r.f; delete c.dataset.img;
   if (shape === 'n') { c.style.aspectRatio = ''; c.style.width = ''; }
   else { const q = SHAPES[shape]; c.style.aspectRatio = String(q); c.style.width = 'min(96vw,' + Math.round(448 * q) + 'px,calc((100vh - 170px)*' + q.toFixed(3) + '))'; }
   const tags = cfg.tags.slice().sort((a, b) => a - b).map(i => f[i]).filter(Boolean).join('・');
@@ -2434,7 +2479,7 @@ function renderCard(r, shape, fin) {
     $('cMsg').textContent = '';
     if (scroll) {
       ci.classList.add('scroll'); ci.scrollLeft = 0;
-      $('cMsg').textContent = '◀ 長いので、カードの中を左へスクロールすると続きが読めます' + (shape === 'ww' ? '' : '（「形」を横長にすると広くなります）');
+      $('cMsg').textContent = '◀ 長いので、カードの中を左へスクロールすると続きが読めます' + (shape === 'www' ? '' : '（「形」を横長にすると広くなります）');
       ci.addEventListener('wheel', e => { if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; ci.scrollLeft -= e.deltaY; e.preventDefault(); }, {passive: false});
     }
     c.classList.remove('fitting');
@@ -2451,16 +2496,14 @@ function clipsLayout(clips) {
   const W0 = Math.max(...clips.map(c => c.w)), hs = clips.map(c => c.h * W0 / c.w), T = hs.reduce((a, b) => a + b, 0);
   let y = 0; clips.forEach((c, i) => { out.push({l: 0, t: y / T, w: 1, h: hs[i] / T}); y += hs[i]; }); return {ar: W0 / T, out};
 }
-function placeClips(c, clips, load) {   // 縦長のまとまりは文字の横、横長は文字の上。大きすぎるときはわくに合わせて縮める
+function placeClips(c, clips, load) {   // 切りぬきは、形にかかわらず文字の横に置く（上下には重ねない）。大きすぎるときはわくに合わせて縮める
   const cs = getComputedStyle(c), pt = parseFloat(cs.paddingTop), pr = parseFloat(cs.paddingRight), pb = parseFloat(cs.paddingBottom), pl = parseFloat(cs.paddingLeft);
   const L = clipsLayout(clips), ar = L.ar;
   const W = c.clientWidth - pl - pr, H = c.clientHeight - pt - pb, gap = 14, yoko = cfg.dir === 'h';
   const ci = c.querySelector('.cin'), box = document.createElement('div'); box.className = 'cimg';
-  let bw, bh, bx, by;
-  if (ar < 1) { bw = Math.min(H * ar, W * .5); bh = bw / ar; by = pt + (H - bh) / 2; bx = yoko ? pl : pl + W - bw;
-    ci.style.position = 'relative'; ci.style.width = (W - bw - gap) + 'px'; if (yoko) ci.style.left = (bw + gap) + 'px'; else ci.style.right = (bw + gap) + 'px'; }
-  else { bh = Math.min(W / ar, H * .5); bw = bh * ar; by = pt; bx = pl + (W - bw) / 2;
-    ci.style.position = 'relative'; ci.style.height = (H - bh - gap) + 'px'; ci.style.top = (bh + gap) + 'px'; }
+  const bw = Math.min(H * ar, W * (ar < 1 ? .5 : .64)), bh = bw / ar, by = pt + (H - bh) / 2, bx = yoko ? pl : pl + W - bw;
+  ci.style.position = 'relative'; ci.style.width = (W - bw - gap) + 'px'; if (yoko) ci.style.left = (bw + gap) + 'px'; else ci.style.right = (bw + gap) + 'px';
+  c.dataset.img = (bh / H).toFixed(3);   // おまかせの形えらびで使う：切りぬきが、カードの高さのどれくらいで出せたか
   Object.assign(box.style, {left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px'});
   clips.forEach((clip, i) => {
     const p = L.out[i], img = document.createElement('img'); img.alt = '原本の切りぬき' + (clips.length > 1 ? (i + 1) : '');
@@ -2746,7 +2789,8 @@ async function loadPublished() {
 $('verNote').textContent = 'v' + VER + (EDIT ? '（編集用）' : ''); $('verTop').textContent = 'v' + VER;
 document.querySelector('.bar h1 .tt').textContent = BK.title;
 if (!EMBED) { const tt = document.querySelector('.bar h1 .tt'); tt.classList.add('toShelf'); tt.title = '辞書の本棚へもどる'; tt.setAttribute('role', 'link'); tt.tabIndex = 0;
-  const go = () => { location.href = './'; }; tt.onclick = go; tt.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+  const go = () => { location.href = './'; }; tt.onclick = go; tt.onkeydown = e => { if (e.key === 'Enter') go(); }; $('bTop').onclick = go; }
+else $('bTop').hidden = true;
 document.querySelector('.bar h1 small').textContent = BK.sub + (EDIT ? ' ― 編集用' : ' ― 縦書きビュワー');
 if (!BK.tags) {                                          // ジャンルなどのタグがない本
   for (const id of ['fg', 'ft', 'fn']) { $(id).hidden = true; const l = document.querySelector('label[for="' + id + '"]'); if (l) l.style.display = 'none'; }
