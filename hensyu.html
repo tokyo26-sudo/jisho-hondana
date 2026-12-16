@@ -190,7 +190,9 @@ body:not(.view) .bar button.pub:hover{background:#fff}
 .card .ct{font-size:.62em;color:var(--sub);margin-left:.6em}
 .card .cs{position:absolute;left:18px;top:34px;bottom:34px;font-size:.58em;color:var(--sub);padding-right:.6em;border-right:1px solid var(--rule);white-space:nowrap}
 .card .ci{display:flex;flex-direction:column;height:100%}
-.cardbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cardbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.cardbtns .cg{display:block;width:10px;height:1px}
+.cardbtns select{width:auto;max-width:8.5em}
 .cardbtns button{background:#f4eddb;color:#1d1a15;border:0;border-radius:4px;min-height:44px;padding:4px 16px;cursor:pointer}
 .cardmsg{color:#e9e0c9;font-size:13px;min-height:1.4em}
 @media(orientation:portrait){.card{width:min(94vw,calc((100vh - 130px)*.75));aspect-ratio:3/4;padding:24px 20px 24px calc(20px + 2.6em)}.card .cs{left:12px;top:24px;bottom:24px}}
@@ -402,6 +404,19 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 .shelf .meta{font-size:12px;text-align:center;margin-top:10px;opacity:.8;line-height:1.55}
 .e .h ruby rt{font-weight:400;font-size:.5em;letter-spacing:0}
 #card .ch ruby rt{font-size:.42em;font-weight:400}
+
+/* ボタンを小さめに（マウスで使う画面だけ。指で押す画面は押しやすい大きさのまま） */
+@media (pointer:fine){
+  .bar button,.bar input[type=search],.bar select{min-height:30px;padding:2px 9px;font-size:14px;line-height:1.3}
+  .btn{min-height:30px;padding:2px 10px;line-height:1.3}
+  .cardbtns{gap:5px}
+  .cardbtns button,.cardbtns select{min-height:30px;padding:2px 10px;font-size:14px;line-height:1.3}
+  .pvbar button,.pvbar a{min-height:30px;padding:2px 9px;font-size:13px}
+  #ed input,#ed textarea,#ed select,#set select,#flt select{min-height:32px;padding:4px 8px;font-size:15px}
+  .pkb{padding:5px 10px;font-size:14px}
+  .sw button{min-height:36px;padding:5px 6px}
+  .fscols button{min-height:34px}
+}
 </style>
 </head>
 <body>
@@ -498,7 +513,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </aside>
 <div id="cardw" role="dialog" aria-modal="true" aria-label="ことばカード">
   <div class="card" id="card"></div>
-  <div class="cardbtns"><button id="cPrev" title="前の語">◀️前</button><button id="cFs">🔖付箋</button><button id="cSave">📷️画像保存</button><button id="cCopy">📋コピー</button><button id="cLink">🔗リンク</button><button id="cUnclip" hidden>✂切りぬきを外す</button><button id="cAdd" hidden>＋続きを足す</button><button id="cUndo" hidden>↶最後の1枚をとりけす</button><button id="cSel" title="カードの本文をなぞって選んでから押します">✂選んだところだけ</button><button id="cFull" hidden>全文にもどす</button><select id="cShape" aria-label="カードの形"><option value="n">形：ふつう</option><option value="w">形：横長</option><option value="ww">形：もっと横長</option><option value="www">形：とても横長</option><option value="auto">形：おまかせ</option></select><button id="cPage">📖元のページ</button><button id="cClose">❎️閉じる</button><button id="cNext" title="次の語">▶️次</button></div>
+  <div class="cardbtns"><button id="cPrev" title="前の語">◀️前</button><i class="cg"></i><button id="cPage">📖原本</button><button id="cUnclip" hidden title="切りぬいた原本の画像を、カードから外します">🖼原本を外す</button><button id="cAdd" hidden title="原本の画像を、もう1枚足します（ページをまたぐとき）">🖼続きを足す</button><button id="cUndo" hidden title="最後に足した原本の画像をとります">🖼1枚もどす</button><i class="cg"></i><button id="cSel" title="カードの本文をなぞって選んでから押します">📝選んだ文だけ</button><button id="cFull" hidden title="本文をぜんぶにもどします">📝全文</button><i class="cg"></i><select id="cShape" aria-label="カードの形"><option value="n">形：ふつう</option><option value="w">形：横長</option><option value="ww">形：もっと横長</option><option value="www">形：とても横長</option><option value="auto">形：おまかせ</option></select><i class="cg"></i><button id="cSave" title="このカードを画像にして保存します">📷画像を保存</button><button id="cCopy" title="このカードを画像にしてコピーします">📋コピー</button><button id="cLink" title="このカードを開くリンクをコピーします">🔗リンク</button><button id="cFs">🔖付箋</button><i class="cg"></i><button id="cClose">❎️閉じる</button><button id="cNext" title="次の語">▶️次</button></div>
   <div class="cardmsg" id="cMsg"></div>
 </div>
 <datalist id="dl2"><option value="済"><option value="空白"></datalist>
@@ -512,7 +527,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 </div></div>
 <div id="pv" role="dialog" aria-modal="true" aria-label="底本の画像">
   <div class="pvbar"><span id="pvT"></span><button id="pvNext" title="次のコマ（←）">◀ 次のコマ</button><button id="pvPrev" title="前のコマ（→）">前のコマ ▶</button>
-    <button id="pvFit">🔍全体を見る</button><button id="pvBoxB" title="画像の上をドラッグして、切りぬく四角をかきます">□四角でかこむ</button><button id="pvCut" title="いま見えている範囲（四角をかいたときはその中）を切りぬいて、カードにのせます">✂この範囲をカードに</button><button id="pvDir" hidden>📁手もとのフォルダ</button><span class="sp"></span><a id="pvNdl" target="_blank" rel="noopener">🏛️国会図書館で見る</a><button id="pvClose">❎️閉じる</button></div>
+    <button id="pvFit">🔍全体を見る</button><button id="pvBoxB" title="画像の上をドラッグして、切りぬく四角をかきます">□かこむ</button><button id="pvCut" title="いま見えている範囲（四角をかいたときはその中）を切りぬいて、カードにのせます">🖼カードにのせる</button><button id="pvDir" hidden>📁手もとのフォルダ</button><span class="sp"></span><a id="pvNdl" target="_blank" rel="noopener">🏛️国会図書館で見る</a><button id="pvClose">❎️閉じる</button></div>
   <div id="pvStage"><div id="pvBox"><img id="pvImg" alt="" draggable="false"><div id="pvMark"></div></div><div id="pvSel"></div><p id="pvErr" hidden></p></div>
   <p id="pvNote"></p>
 </div>
@@ -567,7 +582,7 @@ if (!BK) {                                              // 本が選ばれてい
   const shown = b => !b.hide || SEC;
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.56</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.58</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).filter(([id, b]) => shown(b)).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -615,7 +630,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.56';
+const VER = '0.1.58';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -801,12 +816,12 @@ function aboutHTML() {
    '<dt>底本</dt><dd>新語研究會 編『' + BOOK + '』ヤナセ書院、大正十五年（一九二六）七月十日發行</dd>' +
    '<dt>底本の画像</dt><dd>国立国会図書館デジタルコレクション<br><a href="https://dl.ndl.go.jp/pid/915248" target="_blank" rel="noopener">https://dl.ndl.go.jp/pid/915248</a>（参照 2026-11-27）' +
    '<div class="pvlinks"><button class="pvlink" data-k="1">はじめ（1コマ〜）</button><button class="pvlink" data-k="4">本文の1ページ（4コマ）</button><button class="pvlink" data-k="215">おわり（215コマ〜）</button></div></dd>' +
-   '<dt>ページについて</dt><dd>ことばカードの「元のページ」で、その語がのっている底本の見開きの画像を開けます。ページは五十音の行の始まりのページと語釈の長さから割り出した目安なので、前後に1ページほどずれることがあります。底本は362ページのノンブルが「三六二・三・四」となっていて、363・364ページはありません。</dd>' +
+   '<dt>ページについて</dt><dd>ことばカードの「📖原本」で、その語がのっている底本の見開きの画像を開けます。ページは五十音の行の始まりのページと語釈の長さから割り出した目安なので、前後に1ページほどずれることがあります。底本は362ページのノンブルが「三六二・三・四」となっていて、363・364ページはありません。</dd>' +
    '<dt>このデジタル版の版</dt><dd>v' + VER + (EDIT ? '（編集用）' : '') + '</dd>' +
    '<dt>収録語数</dt><dd>' + work.length + '語</dd>' +
    '<dt>本文について</dt><dd>文字を読み取った本文を、底本の画像と見くらべて整えました。旧字体・仮名づかい・句読点は、なるべく底本のままにしています。序の「偏端」「援助じ」「完璧なきを期す」などは底本の表記どおりです。</dd>' +
    '<dt>タグについて</dt><dd>ジャンル・ことばのタイプ・元の言語・年代の目安・今の使われ方は、このデジタル版で付けた目安で、底本にはありません。</dd>' +
-   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「元のページ」で底本の画像も見られます。カードの「付箋」で、メモつきの付箋を貼れます（付箋はこのブラウザに保存され、上の「付箋」から一覧・書き出し・読みこみができます）。設定の「組み方」で縦組みと横組みを切りかえられます。</dd>' +
+   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「📖原本」で底本の画像も見られます。カードの「付箋」で、メモつきの付箋を貼れます（付箋はこのブラウザに保存され、上の「付箋」から一覧・書き出し・読みこみができます）。設定の「組み方」で縦組みと横組みを切りかえられます。</dd>' +
    (cfg.dir === 'h' ? '<dt>横組みについて</dt><dd>横組みはこのデジタル版で作ったもので、底本は縦組みです。</dd>' : '') + '</dl>';
 }
 function mkSpecial(kind, W, H, m) {
@@ -832,7 +847,7 @@ function aboutOther() {
    '<div class="pvlinks">' + BK.pvlinks.map(([k, s]) => '<button class="pvlink" data-k="' + k + '">' + s + '</button>').join('') + '</div></dd>' +
    '<dt>このデジタル版の版</dt><dd>v' + VER + (EDIT ? '（編集用）' : '') + '</dd>' +
    '<dt>収録語数</dt><dd>' + work.length + '語</dd>' + a.notes.map(([dt, dd]) => '<dt>' + dt + '</dt><dd>' + dd + '</dd>').join('') +
-   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「元のページ」で底本の画像も見られます。</dd>' +
+   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「📖原本」で底本の画像も見られます。</dd>' +
    '<dt>本棚</dt><dd><a href="./">辞書の本棚へもどる</a></dd></dl>';
 }
 function tobiraHTML() {
@@ -1513,7 +1528,7 @@ function clipFromKoma(c) {   // 国会図書館から取れないとき：ぎと
 const clipStr = c => [c.k, c.x, c.y, c.w, c.h, c.iw, c.ih, c.n].join('.');
 function clipParse(s) { const a = (s || '').split('.').map(Number); if (a.length < 8 || a.some(v => !isFinite(v)) || a[3] < 1 || a[4] < 1) return null;
   return {k: a[0], x: a[1], y: a[2], w: a[3], h: a[4], iw: a[5], ih: a[6], n: a[7]}; }
-function pvAddMode(on) { pv.add = !!on; $('pvCut').textContent = on ? '✂続きとして足す（' + (cardClips.length + 1) + '枚め）' : '✂この範囲をカードに'; $('pvCut').classList.toggle('on', !!on); }
+function pvAddMode(on) { pv.add = !!on; $('pvCut').textContent = on ? '🖼続きをのせる（' + (cardClips.length + 1) + '枚め）' : '🖼カードにのせる'; $('pvCut').classList.toggle('on', !!on); }
 function pvCutGo() {
   const im = $('pvImg'), st = $('pvStage');
   if (!im.naturalWidth || im.style.visibility === 'hidden') { alert('画像が出てから押してください。'); return; }
@@ -1528,7 +1543,6 @@ function pvCutGo() {
   if (!$('pv').classList.contains('side')) closePV();
   pv.cut = false; $('pvBoxB').classList.remove('on'); st.classList.remove('cut'); pvSelClear(); pvAddMode(false);
   if (id !== cardId) cardShape = 'n';
-  if (cardShape === 'n') cardShape = 'auto';   // 切りぬきが小さくならないように、横にのばせる「おまかせ」にする（あとで形を選びなおせる）
   if (add) openCard(id, cardClips.concat([c]), cardSel, true); else openCard(id, [c], id === cardId ? cardSel : null, true);
 }
 function pvFit(mode) {
@@ -2458,7 +2472,7 @@ function openCard(id, clips, sel, keepShape) {
   $('cAdd').hidden = !cardClips.length || cardClips.length >= 3 || BK.iiif === false;
   $('cFull').hidden = !cardSel;
   const f = r.f, ph0 = pageById.get(id);
-  $('cPage').textContent = BK.komaCol ? ((BK.iiif === false ? '🏛国会図書館で見る' : '📖元のページ') + (+f[13] ? '（' + (f[11] ? f[11] + '・' : '') + komaLbl(+f[13]) + '）' : '')) : ph0 ? '📖元のページ（' + pageLabel(ph0) + '）' : '📖元のページ';
+  $('cPage').textContent = BK.komaCol ? ((BK.iiif === false ? '🏛国会図書館で見る' : '📖原本') + (+f[13] ? '（' + (f[11] ? f[11] + '・' : '') + komaLbl(+f[13]) + '）' : '')) : ph0 ? '📖原本（' + pageLabel(ph0) + '）' : '📖原本';
   if (cardShape === 'auto') {   // おまかせ：形をためして、文字がいちばん大きく出る形に。切りぬきがあるときは、切りぬきが大きく出ることも見る
     let best = null;
     (cardClips.length ? ['n', 'w', 'ww', 'www'] : ['n', 'w', 'ww']).forEach((k, i) => { const o = renderCard(r, k), im = +($('card').dataset.img || 0);
@@ -2580,9 +2594,9 @@ $('cSave').onclick = () => saveCardPNG();
 $('cUnclip').onclick = () => openCard(cardId, [], cardSel, true);
 $('cCopy').onclick = async () => {
   const msg = t => $('cMsg').textContent = t;
-  if (!navigator.clipboard || !window.ClipboardItem) { msg('このブラウザではコピーできません。「📷️画像保存」を使ってください'); return; }
+  if (!navigator.clipboard || !window.ClipboardItem) { msg('このブラウザではコピーできません。「📷画像を保存」を使ってください'); return; }
   try { msg('画像を作っています…'); await navigator.clipboard.write([new ClipboardItem({'image/png': makeCardBlob()})]); msg('コピーしました。LINEやメールにそのまま貼れます' + (cardTaint ? '（原本の画像は入っていません）' : '')); }
-  catch (e) { msg('コピーできませんでした。「📷️画像保存」を使ってください'); }
+  catch (e) { msg('コピーできませんでした。「📷画像を保存」を使ってください'); }
 };
 function cardLink() {
   const r = work.find(x => x.id === cardId); if (!r) return '';
