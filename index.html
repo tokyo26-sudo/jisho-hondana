@@ -309,6 +309,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
 .ykh{position:sticky;top:calc(-1*var(--pt,0px));z-index:2;background:var(--paper);margin:0 -2.4em .7em;padding:.45em 2.4em;border-bottom:1px solid var(--ink);font-size:1em;font-weight:400}
 .ykh span{display:inline-block;border:1.5px solid var(--ink);padding:.2em .3em;font:700 calc(var(--hs)*1.05em)/1 var(--hf)}
 .yoko .e{margin:0 0 .45em;padding-left:1em;text-indent:-1em}
+.ych{content-visibility:auto}
 .yoko .t{margin:0 0 0 .3em}
 .yok{display:flex;justify-content:center;overflow:hidden}
 .okbox.r2l{writing-mode:horizontal-tb;height:auto;width:max-content;flex:none;max-width:none;padding:1.3em 1.6em;gap:.55em 0;line-height:1.5}
@@ -454,7 +455,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
     <p class="note" id="fltStat"></p>
     <div id="edToolsM" class="edonly"></div>
   </div>
-  <div class="btns"><button class="btn" id="fltReset">しぼりこみを解除</button><button class="btn pri" id="fltOk">閉じる</button></div>
+  <div class="btns"><button class="btn" id="fltReset">しぼりこみを解除</button><button class="btn pri" id="fltGo">しぼりこむ</button><button class="btn" id="fltOk">閉じる</button></div>
 </aside>
 <aside id="gjd" aria-label="五十音の表">
   <div class="top"><b>📊五十音の表</b><button class="btn" id="gjdClose" aria-label="閉じる">✕</button></div>
@@ -554,7 +555,7 @@ if (!BK) {                                              // 本が選ばれてい
   };
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.53</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.54</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).filter(([id, b]) => !b.hide).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -599,7 +600,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = false;
-const VER = '0.1.53';
+const VER = '0.1.54';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1136,12 +1137,20 @@ function buildYoko(keepId, kOf, full) {
   const book = $('book'), sheet = document.createElement('div'); sheet.className = 'ysheet';
   $('meas').replaceChildren();
   if (full && list.length) { sheet.append(ySec('tob')); if (JO.length) sheet.append(ySec('jo')); for (const m of MAE) sheet.append(ySec('mae', m)); }
-  let grp = null, lastK = null;
+  // 語が多い本でも軽いように、画面の外の語は組むのをあとまわしにする（content-visibility）。
+  // あとまわしの間の高さは、文字数からおおよそを見つもっておく（ずれは、とんだあとで合わせなおす）
+  let grp = null, lastK = null, ch = null, chN = 0, chH = 0;   // 語は120語ずつの箱に入れて、画面の外の箱は組むのをあとまわし
+  const fs = parseFloat(getComputedStyle(document.body).fontSize) * 0 + (parseFloat(getComputedStyle(book).getPropertyValue('--fs')) || cfg.fs || 15);
+  const endCh = () => { if (ch) ch.style.containIntrinsicSize = 'auto ' + Math.round(chH) + 'px'; ch = null; chN = 0; chH = 0; };
+  const perLine = Math.max(12, Math.floor((Math.min(book.clientWidth - 40, fs * 46) - fs * 3.8) / fs)), lineH = fs * 1.75;
   for (const r of list) {
     const k = kOf.get(r);
-    if (k !== lastK) { grp = document.createElement('section'); grp.className = 'ygrp'; grp.innerHTML = '<h2 class="ykh"><span>' + k + '</span></h2>'; sheet.appendChild(grp); lastK = k; }
-    const e = mkEntry(r); els.set(r.id, e); grp.appendChild(e);
+    if (k !== lastK) { endCh(); grp = document.createElement('section'); grp.className = 'ygrp'; grp.innerHTML = '<h2 class="ykh"><span>' + k + '</span></h2>'; sheet.appendChild(grp); lastK = k; }
+    if (!ch || chN >= 120) { endCh(); ch = document.createElement('div'); ch.className = 'ych'; grp.appendChild(ch); }
+    const e = mkEntry(r); els.set(r.id, e); ch.appendChild(e); chN++;
+    chH += Math.ceil(((r.f[0] || '').length + 2 + (r.f[1] || '').length) / perLine) * lineH + fs * .45;
   }
+  endCh();
   if (!list.length) { const d = document.createElement('p'); d.className = 'empty'; d.textContent = 'この条件に合う語はありません'; sheet.appendChild(d); }
   if (full && list.length) { for (const m of ATO) sheet.append(ySec('mae', m)); if (OKU) sheet.append(ySec('ok')); sheet.append(ySec('ab')); }
   book.replaceChildren(sheet); fitYoko(); yIdx = null; lastW = innerWidth; placeFusen(); updFsBtns();
@@ -1155,13 +1164,30 @@ function yIndex() {
   return yIdx;
 }
 function yHead() { const h = document.querySelector('.ykh'); return h ? h.offsetHeight : 0; }
+function yTop(el) { let y = 0; for (let n = el; n && !n.classList.contains('ysheet'); n = n.offsetParent) y += n.offsetTop; return y; }
+function yNext(e) {
+  let n = e.nextElementSibling; while (n && !n.classList.contains('e')) n = n.nextElementSibling;
+  if (n) return n;
+  for (let c = e.parentElement; c && c.classList.contains('ych') && (c = c.nextElementSibling);) { const f = c.querySelector('.e'); if (f) return f; }
+  for (let g = e.closest('.ygrp'); g && (g = g.nextElementSibling);) { const f = g.querySelector && g.querySelector('.e'); if (f) return f; }
+  return null;
+}
+function yVisible(max = 400) {
+  const book = $('book'), br = book.getBoundingClientRect(), sh = book.querySelector('.ysheet'); if (!sh) return [];
+  const sr = sh.getBoundingClientRect(), y0 = Math.max(br.top, sr.top) + yHead() + 4; let e = null;
+  for (const fx of [.5, .3, .7]) { for (let dy = 0; dy < 80 && !e; dy += 6) { for (const el of document.elementsFromPoint(sr.left + sr.width * fx, y0 + dy)) { if (!el.closest) continue; let c = el.closest('.ysheet .e');
+        if (!c && el.classList.contains('ych')) { for (const x of el.children) if (x.getBoundingClientRect().bottom > y0) { c = x; break; } }   // まだ組まれていない箱：箱の中をさがす
+        if (c) { e = c; break; } } } if (e) break; }
+  const out = []; for (let c = e; c && out.length < max; c = yNext(c)) { if (c.getBoundingClientRect().top > br.bottom) break; out.push(c); }
+  return out;
+}
 function yFirst() {
   const book = $('book'), ix = yIndex(), top = book.scrollTop + yHead() + 2;
   let lo = 0, hi = ix.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ix[m].b <= top) lo = m + 1; else hi = m; }
   return lo;
 }
 function currentId() {
-  if (cfg.dir === 'h') { const ix = yIndex(); const k = yFirst(); return ix[k] ? ix[k].id : null; }
+  if (cfg.dir === 'h') { const v = yVisible(1); return v[0] ? +v[0].dataset.id : null; }
   const book = $('book'), br = book.getBoundingClientRect(), cx = br.left + br.width / 2;
   if (Math.abs(book.scrollLeft) < 4 && (!CH.length || win.has(0))) return null;   // 表紙が出ているときだけ   // 表紙（いちばん最初）を見ているときは、組みなおしても表紙のまま
   let best = null, bd = 1e9;
@@ -1188,10 +1214,13 @@ function jump(id, smooth = true, top = false, again = false) {
   if (cfg.dir === 'h') {
     const el = els.get(id), b = $('book'); if (!el) return;
     let y;
-    if (top) { const g = el.closest('.ygrp'); y = g && g.querySelector('.e') === el ? g.offsetTop : el.offsetTop - yHead() - 6; }
-    else y = el.offsetTop - (b.clientHeight - el.offsetHeight) / 2;
-    b.scrollTo({top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto'});
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    if (top) { const g = el.closest('.ygrp'); y = g && g.querySelector('.e') === el ? g.offsetTop : yTop(el) - yHead() - 6; }
+    else y = yTop(el) - (b.clientHeight - el.offsetHeight) / 2;
+    b.scrollTo({top: Math.max(0, y), behavior: smooth && Math.abs(y - b.scrollTop) < b.clientHeight * 3 ? 'smooth' : 'auto'});
+    if (!again) {   // 画面の外の語は組むのをあとまわしにしているので、とんだ先で高さが決まると位置がずれる。少しあとで合わせなおす
+      jumpTo = id; touchedTs = false; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      for (const ms of [150, 500, 1200, 2500]) setTimeout(() => { if (jumpTo === id && !touchedTs && cfg.dir === 'h' && els.get(id) === el) jump(id, false, top, true); }, ms);
+    }
     return Math.max(0, Math.min(y, b.scrollHeight - b.clientHeight));
   }
   // 遠くへとぶと、とちゅうでページが組みたされて位置がずれるので、少しあとでもう一度合わせる（読者が動かしたらやめる）
@@ -1253,7 +1282,7 @@ function placeFusen() {
     b.onclick = e => { e.stopPropagation(); openFs(id); };
     if (cfg.dir === 'h') {
       const sh = el.closest('.ysheet'); if (!sh) continue;
-      b.classList.add('y'); b.style.top = (el.offsetTop + 2) + 'px'; sh.appendChild(b);
+      b.classList.add('y'); b.style.top = (yTop(el) + 2) + 'px'; sh.appendChild(b);
     } else {
       const pg = el.closest('.page'), body = el.closest('.body'); if (!pg || !body) continue;
       const pr = pg.getBoundingClientRect(), br = body.getBoundingClientRect(), r0 = el.getClientRects()[0] || el.getBoundingClientRect();
@@ -1669,9 +1698,8 @@ function buildKana() {
 }
 function markRow() {
   if (cfg.dir === 'h') {
-    const book = $('book'), ix = yIndex(), cnt = {}, bot = book.scrollTop + book.clientHeight;
-    const k0 = yFirst(); let main = null;
-    for (let k = k0; k < ix.length && ix[k].t < bot; k++) { const r = rowById.get(ix[k].id); if (main === null) main = r; cnt[r] = 1; }
+    const book = $('book'), cnt = {}; let main = null;
+    for (const e of yVisible()) { const r = rowById.get(+e.dataset.id); if (main === null) main = r; cnt[r] = 1; }
     if (pin && pin.y !== undefined && Math.abs(book.scrollTop - pin.y) < 3) main = pin.k;
     for (const b of $('tsume').children) { b.classList.toggle('on', b.textContent in cnt); b.classList.toggle('cur', b.textContent === main); }
     return;
@@ -1718,7 +1746,8 @@ function gjOpen() {
 $('tsHyo').onclick = () => { if ($('gjd').classList.contains('open')) $('gjd').classList.remove('open'); else gjOpen(); };
 $('gjdClose').onclick = () => $('gjd').classList.remove('open');
 $('gjdB').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; if (mqNarrow.matches) $('gjd').classList.remove('open'); jump(+b.dataset.id); };
-let mrq = 0; $('book').addEventListener('scroll', () => { if (!mrq) mrq = requestAnimationFrame(() => { mrq = 0; markRow(); }); });
+let mrq = 0, mrt = 0; $('book').addEventListener('scroll', () => { if (!mrq) mrq = requestAnimationFrame(() => { mrq = 0; markRow(); });
+  clearTimeout(mrt); mrt = setTimeout(markRow, 200); });   // 止まったあとにもう一度（横組みは、箱が組まれてから正しくなる）
 
 /* ---------- 昔のかな：今のかなで引いても、歴史的仮名づかい・文語の形の見出しを「もしかして？」で出す ---------- */
 const OLDK = ['genkai', 'kotobanoizumi', 'izumi', 'kotowaza'].includes(BID);
@@ -2324,11 +2353,12 @@ function drawer(id, force) { const el = $(id), on = force ?? !el.classList.conta
 $('bSet').onclick = () => { syncSet(); drawer('set'); };
 $('setClose').onclick = $('setOk').onclick = () => $('set').classList.remove('open');
 $('bMore').onclick = () => { updFlt(); drawer('flt'); };
-$('fltClose').onclick = $('fltOk').onclick = () => $('flt').classList.remove('open');
+$('fltClose').onclick = $('fltOk').onclick = () => $('flt').classList.remove('open');   // 閉じると、変えた条件でしぼりこむ
+$('fltGo').onclick = () => flushFlt();   // 開いたまま、しぼりこむ
 $('fltReset').onclick = () => { if (!FIDS.some(i => $(i).value)) return; for (const i of FIDS) $(i).value = ''; fltPend = true; updFlt(); };
 function updFlt() {
   const n = FIDS.filter(i => $(i).value).length;
-  $('fltN').textContent = n || ''; $('fltStat').textContent = (n ? 'しぼりこみ中（' + n + 'つ）' : '') + (fltPend ? '　閉じると組みなおします' : '');
+  $('fltN').textContent = n || ''; $('fltStat').textContent = (n ? 'しぼりこみ中（' + n + 'つ）' : '') + (fltPend ? '　「しぼりこむ」か「閉じる」で、しぼりこみます' : '');
 }
 // 編集用の道具ボタン：スマホでは しぼりこみの引き出しの中へ、パソコンでは上のバーへ
 const mqNarrow = matchMedia('(max-width:600px)');
