@@ -308,6 +308,11 @@ body:not(.view) .bar button.pub:hover{background:#fff}
 /* ---- 横組み ---- */
 body.yoko #wrap{flex-direction:row-reverse}
 body.yoko #tsume button{border-radius:9px 0 0 9px}
+body.vs #book{flex-direction:column;direction:ltr;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;align-items:center;gap:26px;cursor:auto;user-select:text;-webkit-user-select:text}
+body.vs.pgfull #book{scroll-snap-type:y proximity}
+#set [hidden]{display:none!important}
+body.vs .page{scroll-snap-align:start}
+body.vs #book .page+.page::before{content:'';position:absolute;left:8%;right:8%;top:-14px;border-top:1px dashed var(--sub);opacity:.55;pointer-events:none}
 body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;cursor:auto;user-select:text;-webkit-user-select:text;position:relative;padding:14px 18px 40px;--pt:14px}
 .ysheet{max-width:46em;margin:0 auto;background:var(--paper);box-shadow:0 1px 0 var(--rule),0 6px 18px rgba(0,0,0,.18);padding:1.6em 2.4em 2.4em;font-family:var(--bf);font-size:var(--fs);line-height:1.75}
 .ysec{padding:1.2em 0 2.2em;border-bottom:1px solid var(--rule);margin-bottom:1.6em}
@@ -500,7 +505,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
     <label for="sFs">本文の文字の大きさ</label><div class="rng"><input type="range" id="sFs" min="11" max="26" step="1"><output id="oFs"></output></div>
     <label for="sHs">見出し語の大きさ（本文の何倍か）</label><div class="rng"><input type="range" id="sHs" min="1" max="1.8" step="0.05"><output id="oHs"></output></div>
     <label>紙と文字の色</label><div class="sw" id="sCs"></div>
-    <label for="sDir">組み方</label><select id="sDir"><option value="v">縦組み（右から左へめくる）</option><option value="h">横組み（上から下へ読む）</option></select>
+    <label for="sDir">組み方</label><select id="sDir"><option value="v">縦組み（右から左へめくる）</option><option value="vs">縦組み（下へスクロール）</option><option value="h">横組み（上から下へ読む）</option></select><label for="sPgH" id="sPgHL">ページの高さ</label><select id="sPgH"><option value="full">画面いっぱい（1ページずつ止まる）</option><option value="short">低め（つづけて流れる）</option></select>
     <label for="sTsume">ツメの位置</label><select id="sTsume"><option value="auto">いつもどおり（縦組みは左、横組みは右）</option><option value="l">左</option><option value="r">右</option></select>
     <label for="sCols">段組み</label><select id="sCols"><option value="1">一段</option><option value="2">二段</option><option value="3">三段</option></select><p class="note" id="colsNote" hidden></p>
     <label>語釈のうしろに出すタグ</label>
@@ -582,7 +587,7 @@ if (!BK) {                                              // 本が選ばれてい
   const shown = b => !b.hide || SEC;
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.58</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.59</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).filter(([id, b]) => shown(b)).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -630,7 +635,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.58';
+const VER = '0.1.59';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -746,8 +751,10 @@ function fillExtra() {
 let ghSha = null, base = new Map(), work = [], nextId = 1, fileName = BK.short + '.csv';
 let cfg = JSON.parse(JSON.stringify(DEF));
 function loadCfg() {
+  let had = false;
   try { const c = JSON.parse(localStorage.getItem(LSC) || 'null');
-    if (c) cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), c); } catch (e) {}
+    if (c) { cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), c); had = !!c.dir; } } catch (e) {}
+  if (!had && innerWidth < 600) cfg.dir = 'vs';   // スマホではじめて開いたときは、縦組みを下へスクロール
   cfg.fs = parseFloat(cfg.fs) || DEF.fs;
 }
 function saveCfg() { try { localStorage.setItem(LSC, JSON.stringify(cfg)); } catch (e) {} }
@@ -821,7 +828,7 @@ function aboutHTML() {
    '<dt>収録語数</dt><dd>' + work.length + '語</dd>' +
    '<dt>本文について</dt><dd>文字を読み取った本文を、底本の画像と見くらべて整えました。旧字体・仮名づかい・句読点は、なるべく底本のままにしています。序の「偏端」「援助じ」「完璧なきを期す」などは底本の表記どおりです。</dd>' +
    '<dt>タグについて</dt><dd>ジャンル・ことばのタイプ・元の言語・年代の目安・今の使われ方は、このデジタル版で付けた目安で、底本にはありません。</dd>' +
-   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「📖原本」で底本の画像も見られます。カードの「付箋」で、メモつきの付箋を貼れます（付箋はこのブラウザに保存され、上の「付箋」から一覧・書き出し・読みこみができます）。設定の「組み方」で縦組みと横組みを切りかえられます。</dd>' +
+   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : cfg.dir === 'vs' ? '縦書きのページが上から下へならんでいます。下へスクロールすると次のページです。左端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「📖原本」で底本の画像も見られます。カードの「付箋」で、メモつきの付箋を貼れます（付箋はこのブラウザに保存され、上の「付箋」から一覧・書き出し・読みこみができます）。設定の「組み方」で縦組みと横組みを切りかえられます。</dd>' +
    (cfg.dir === 'h' ? '<dt>横組みについて</dt><dd>横組みはこのデジタル版で作ったもので、底本は縦組みです。</dd>' : '') + '</dl>';
 }
 function mkSpecial(kind, W, H, m) {
@@ -847,7 +854,7 @@ function aboutOther() {
    '<div class="pvlinks">' + BK.pvlinks.map(([k, s]) => '<button class="pvlink" data-k="' + k + '">' + s + '</button>').join('') + '</div></dd>' +
    '<dt>このデジタル版の版</dt><dd>v' + VER + (EDIT ? '（編集用）' : '') + '</dd>' +
    '<dt>収録語数</dt><dd>' + work.length + '語</dd>' + a.notes.map(([dt, dd]) => '<dt>' + dt + '</dt><dd>' + dd + '</dd>').join('') +
-   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「📖原本」で底本の画像も見られます。</dd>' +
+   '<dt>見かた</dt><dd>' + (cfg.dir === 'h' ? '上から下へ読みます。右端のツメで五十音の行へとびます。' : cfg.dir === 'vs' ? '縦書きのページが上から下へならんでいます。下へスクロールすると次のページです。左端のツメで五十音の行へとびます。' : '右から左へめくります。紙面はマウスでつかんで横にずらせます。左端のツメで五十音の行へとびます。') + '語をクリックするとことばカードが開き、「📖原本」で底本の画像も見られます。</dd>' +
    '<dt>本棚</dt><dd><a href="./">辞書の本棚へもどる</a></dd></dl>';
 }
 function tobiraHTML() {
@@ -915,6 +922,10 @@ function mkEntry(r) {
 function pageSize() {
   const b = $('book'), small = innerWidth < 600;
   const H = b.clientHeight - (small ? 16 : 28);
+  if (cfg.dir === 'vs') {   // 縦にスクロール：幅は紙面いっぱい、高さは画面いっぱいか低め
+    const W2 = b.clientWidth - (small ? 16 : 36) - (b.offsetWidth - b.clientWidth > 0 ? 0 : 0);
+    return {W: W2, H: (cfg.pgh || 'full') === 'short' ? Math.max(260, Math.round(H * .6)) : H};
+  }
   const W = small ? b.clientWidth - 16 : Math.min(b.clientWidth - 36, Math.max(560, Math.round(H * 1.35)));
   return {W, H};
 }
@@ -973,17 +984,19 @@ function chunkify(L, kOf) {   // 字の数で区切る。区切りは見出し�
     return {from: a, to: b, label: ch + (cnt[ch] > 1 ? '（' + cnt[ch] + '）' : ''), pages: [], done: false};
   });
 }
+const VS = () => cfg.dir === 'vs';
+const midOf = r => VS() ? r.top + r.height / 2 : r.left + r.width / 2;   // ならべる向きの、まん中
 function tsWin() { return [...win.keys()].sort((a, b) => a - b); }
 function anchorPg() {   // いま見ているページ（まん中にいちばん近い）
-  const book = $('book'), br = book.getBoundingClientRect(), cx = br.left + br.width / 2;
+  const book = $('book'), cx = midOf(book.getBoundingClientRect());
   let best = null, bd = 1e9;
-  for (const pg of book.children) { if (!pg.classList || !pg.classList.contains('page')) continue; const r = pg.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = pg; } }
+  for (const pg of book.children) { if (!pg.classList || !pg.classList.contains('page')) continue; const d = Math.abs(midOf(pg.getBoundingClientRect()) - cx); if (d < bd) { bd = d; best = pg; } }
   return best;
 }
 function keepView(mut) {   // 前にページを足す・捨てるときに、見ているページが動かないように
-  const book = $('book'), a = anchorPg(), x0 = a ? a.getBoundingClientRect().left : 0, snap = book.style.scrollSnapType;
+  const book = $('book'), a = anchorPg(), pos = r => VS() ? r.top : r.left, x0 = a ? pos(a.getBoundingClientRect()) : 0, snap = book.style.scrollSnapType;
   book.style.scrollSnapType = 'none'; mut();
-  if (a && a.isConnected) book.scrollLeft += a.getBoundingClientRect().left - x0;
+  if (a && a.isConnected) { const d = pos(a.getBoundingClientRect()) - x0; if (VS()) book.scrollTop += d; else book.scrollLeft += d; }
   requestAnimationFrame(() => { book.style.scrollSnapType = snap; });
 }
 function dropChunk(c) {
@@ -1123,7 +1136,7 @@ function tsReveal() {
   fitSpecial(); placeFusen(); updFsBtns(); updateStat(); buildKana();
   $('busy').classList.remove('on');
   const id = tsCtx.keepId;
-  if (id && els.has(id)) jump(id, false, false, id === jumpTo); else if (!id) $('book').scrollLeft = 0;
+  if (id && els.has(id)) jump(id, false, false, id === jumpTo); else if (!id) { $('book').scrollLeft = 0; $('book').scrollTop = 0; }
 }
 function tsAfter(c) {
   if (c !== chCur) return;
@@ -1217,10 +1230,10 @@ function yFirst() {
 }
 function currentId() {
   if (cfg.dir === 'h') { const v = yVisible(1); return v[0] ? +v[0].dataset.id : null; }
-  const book = $('book'), br = book.getBoundingClientRect(), cx = br.left + br.width / 2;
-  if (Math.abs(book.scrollLeft) < 4 && (!CH.length || win.has(0))) return null;   // 表紙が出ているときだけ   // 表紙（いちばん最初）を見ているときは、組みなおしても表紙のまま
+  const book = $('book'), br = book.getBoundingClientRect(), cx = midOf(br);
+  if (Math.abs(VS() ? book.scrollTop : book.scrollLeft) < 4 && (!CH.length || win.has(0))) return null;   // 表紙が出ているときだけ   // 表紙（いちばん最初）を見ているときは、組みなおしても表紙のまま
   let best = null, bd = 1e9;
-  for (const pg of book.querySelectorAll('.page')) { const r = pg.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = pg; } }
+  for (const pg of book.querySelectorAll('.page')) { const d = Math.abs(midOf(pg.getBoundingClientRect()) - cx); if (d < bd) { bd = d; best = pg; } }
   const e = best && best.querySelector('.e[data-id]'); return e ? +e.dataset.id : null;
 }
 let lastFix = 0, fixCount = 0, fixKey = '';
@@ -1272,8 +1285,13 @@ function jump(id, smooth = true, top = false, again = false) {
   if ($('pv').classList.contains('open') && $('pv').classList.contains('side')) R = Math.min(R, $('pv').getBoundingClientRect().left);
   if (R - L < 120) { L = br.left; R = br.right; }
   const tr = (el && el.getBoundingClientRect().width ? el : pg).getBoundingClientRect();
+  if (VS()) {   // 縦にスクロール：語がたてのまん中に来るように（語がページより高いときは、語の頭を上に）
+    const dy = tr.height > br.height * .8 ? tr.top - br.top - 12 : (tr.top + tr.bottom) / 2 - (br.top + br.bottom) / 2;
+    b.scrollBy({top: dy, behavior: smooth && Math.abs(dy) < 2.5 * br.height ? 'smooth' : 'auto'});
+  } else {
   const dx = (tr.left + tr.right) / 2 - (L + R) / 2;
   b.scrollBy({left: dx, behavior: smooth && Math.abs(dx) < 2.5 * br.width ? 'smooth' : 'auto'});
+  }
   // 遠くへとぶと、とちゅうでページが組みたされて位置がずれるので、少しあとでもう一度合わせる（読者が動かしたらやめる）
 
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -1734,9 +1752,9 @@ function markRow() {
     for (const b of $('tsume').children) { b.classList.toggle('on', b.textContent in cnt); b.classList.toggle('cur', b.textContent === main); }
     return;
   }
-  const book = $('book'), br = book.getBoundingClientRect(), cx = br.left + br.width / 2;
+  const book = $('book'), br = book.getBoundingClientRect(), cx = midOf(br);
   let best = null, bd = 1e9;
-  for (const pg of book.querySelectorAll('.page')) { const r = pg.getBoundingClientRect(); const d = Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = pg; } }
+  for (const pg of book.querySelectorAll('.page')) { const d = Math.abs(midOf(pg.getBoundingClientRect()) - cx); if (d < bd) { bd = d; best = pg; } }
   const es = best ? best.querySelectorAll('.e[data-id]') : [], cnt = {};
   for (const e of es) { const k = rowById.get(+e.dataset.id); cnt[k] = (cnt[k] || 0) + 1; }
   let main = null; for (const k in cnt) if (!main || cnt[k] > cnt[main]) main = k;
@@ -2257,7 +2275,7 @@ $('file').onchange = () => {
 {
   const bk = $('book'); let dn = null, moved = false, vx = 0, lt = 0, lx = 0, raf = 0, block = false;
   bk.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || cfg.dir === 'h') return;
+    if (e.pointerType !== 'mouse' || e.button !== 0 || cfg.dir === 'h' || VS()) return;
     cancelAnimationFrame(raf); dn = {x: e.clientX, s: bk.scrollLeft}; moved = false; vx = 0; lx = e.clientX; lt = performance.now();
   });
   addEventListener('pointermove', e => {
@@ -2277,7 +2295,7 @@ $('file').onchange = () => {
   });
   bk.addEventListener('click', e => { if (block) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
-$('book').addEventListener('wheel', e => { if (cfg.dir === 'h') return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('book').scrollBy({left: -e.deltaY}); e.preventDefault(); } }, {passive: false});
+$('book').addEventListener('wheel', e => { if (cfg.dir === 'h' || VS()) return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('book').scrollBy({left: -e.deltaY}); e.preventDefault(); } }, {passive: false});
 addEventListener('keydown', e => {
   if ($('fsDlg').classList.contains('open')) { if (e.key === 'Escape') { closeFs(); e.preventDefault(); } return; }
   if ($('pv').classList.contains('open') && !e.target.closest('input,textarea,select,[contenteditable]')) {
@@ -2289,9 +2307,14 @@ addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
   if ($('cardw').classList.contains('open') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { cardMove((e.key === 'ArrowLeft') === (cfg.dir !== 'h') ? 1 : -1); e.preventDefault(); return; }
   if (cfg.dir === 'h') { if (e.key === 'Escape') { for (const d of DRAWERS) $(d).classList.remove('open'); $('dlg').classList.remove('open'); $('cardw').classList.remove('open'); cardId = null; } if (e.key === '/') { e.preventDefault(); $('q').focus(); } return; }
-  const w = pageSize().W + 18;
-  if (e.key === 'ArrowLeft') { $('book').scrollBy({left: -w, behavior: 'smooth'}); e.preventDefault(); }
-  if (e.key === 'ArrowRight') { $('book').scrollBy({left: w, behavior: 'smooth'}); e.preventDefault(); }
+  if (VS()) {   // 縦にスクロール：上下の矢印で1ページずつ
+    const h = pageSize().H + 26;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { $('book').scrollBy({top: h, behavior: 'smooth'}); e.preventDefault(); }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { $('book').scrollBy({top: -h, behavior: 'smooth'}); e.preventDefault(); }
+  }
+  const w = VS() ? 0 : pageSize().W + 18;
+  if (VS()) {} else if (e.key === 'ArrowLeft') { $('book').scrollBy({left: -w, behavior: 'smooth'}); e.preventDefault(); }
+  if (!VS() && e.key === 'ArrowRight') { $('book').scrollBy({left: w, behavior: 'smooth'}); e.preventDefault(); }
   if (e.key === 'Escape') { for (const d of DRAWERS) $(d).classList.remove('open'); $('dlg').classList.remove('open'); $('cardw').classList.remove('open'); cardId = null; }
   if (e.key === '/') { e.preventDefault(); $('q').focus(); }
 });
@@ -2353,7 +2376,7 @@ $('sCs').innerHTML = COLORS.map(c => {
 $('sTags').innerHTML = TAGK.map(([i, n]) => '<label><input type="checkbox" value="' + i + '">' + n + '</label>').join('');
 function syncSet() {
   $('sBf').value = cfg.bf; $('sHf').value = cfg.hf; $('sFs').value = cfg.fs; $('sHs').value = cfg.hs; $('sCols').value = cfg.cols;
-  $('sDir').value = cfg.dir; $('sTsume').value = cfg.tsume || 'auto';
+  $('sDir').value = cfg.dir; $('sTsume').value = cfg.tsume || 'auto'; $('sPgH').value = cfg.pgh || 'full'; $('sPgH').hidden = $('sPgHL').hidden = cfg.dir !== 'vs';
   const narrow = innerWidth < 600, yk = cfg.dir === 'h'; $('sCols').disabled = narrow || yk; $('colsNote').hidden = !(narrow || yk);
   $('colsNote').textContent = yk ? '横組みでは段組みなしで、上から下へつづけて読みます。' : 'スマホなど幅のせまい画面では一段だけになります。';
   if (narrow && !yk) $('sCols').value = '1';
@@ -2372,7 +2395,8 @@ $('sFs').oninput = () => { cfg.fs = +$('sFs').value; $('oFs').textContent = cfg.
 $('sHs').oninput = () => { cfg.hs = +$('sHs').value; $('oHs').textContent = cfg.hs.toFixed(2) + '倍'; later(); };
 $('sCols').onchange = () => { cfg.cols = $('sCols').value; later(); };
 $('sDir').onchange = () => { const keep = edId || cardId || currentId(); cfg.dir = $('sDir').value; saveCfg(); setMode(); syncSet(); typeset(keep); };
-function setMode() { document.body.classList.toggle('yoko', cfg.dir === 'h'); document.body.classList.toggle('tsL', cfg.tsume === 'l'); document.body.classList.toggle('tsR', cfg.tsume === 'r'); arrows(); $('book').setAttribute('aria-label', cfg.dir === 'h' ? '本文' : '紙面'); }
+function setMode() { document.body.classList.toggle('yoko', cfg.dir === 'h'); document.body.classList.toggle('vs', cfg.dir === 'vs'); document.body.classList.toggle('pgfull', cfg.dir === 'vs' && (cfg.pgh || 'full') === 'full'); document.body.classList.toggle('tsL', cfg.tsume === 'l'); document.body.classList.toggle('tsR', cfg.tsume === 'r'); arrows(); $('book').setAttribute('aria-label', cfg.dir === 'h' ? '本文' : '紙面'); }
+$('sPgH').onchange = () => { const keep = edId || cardId || currentId(); cfg.pgh = $('sPgH').value; saveCfg(); setMode(); typeset(keep); };
 $('sTsume').onchange = () => { cfg.tsume = $('sTsume').value; saveCfg(); setMode(); placeFusen(); };
 $('sCs').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.cs = b.dataset.c; saveCfg(); applyLook(false); };
 $('sTags').onchange = () => { cfg.tags = [...$('sTags').querySelectorAll('input:checked')].map(c => +c.value); later(); };
