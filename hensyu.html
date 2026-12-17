@@ -460,6 +460,7 @@ body.yoko #book{display:block;direction:ltr;overflow-x:hidden;overflow-y:auto;sc
     <button class="btn" id="edAdd">＋後ろに語を追加</button>
     <button class="btn" id="edSplit" title="解説の中のカーソルのところから後ろを、新しい語にします">✂ここで分ける</button>
     <button class="btn" id="edJoin" title="この語を、前の語の解説のうしろにつなげます">⤴前の語とくっつける</button>
+    <button class="btn" id="edKk" title="解説で選んだ字を〔 〕でかこみます（もう一度押すと外します）。キー：Alt＋K（MacはOption＋K）">〔〕でかこむ</button>
     <button class="btn warn" id="edDel">削除</button>
     <button class="btn" id="edCard">カードで見る</button>
     <button class="btn" id="edFs">🔖付箋</button>
@@ -587,7 +588,7 @@ if (!BK) {                                              // 本が選ばれてい
   const shown = b => !b.hide || SEC;
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.62</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.63</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).filter(([id, b]) => shown(b)).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -635,7 +636,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.62';
+const VER = '0.1.63';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -2016,6 +2017,21 @@ $('edRevert').onclick = () => { const r = work.find(x => x.id === edId); if (r &
 $('edAdd').onclick = () => { const k = work.findIndex(x => x.id === edId); const r = {id: nextId++, f: HEAD.map(() => ''), p: (work[k] || {}).p || 0}; if (BID === 'shingo') { r.f[6] = '漢語'; r.f[9] = '今も使う'; } if (BK.komaCol && work[k]) { r.f[13] = work[k].f[13]; r.f[14] = work[k].f[14]; } work.splice(k + 1, 0, r); save(); typeset(r.id); setTimeout(() => { openEd(r.id); $('e0').focus(); }, 30); };
 $('edDel').onclick = () => ask('「' + ($('e0').value || '（見出し語なし）') + '」を削除しますか', '削除する', () => {
   const k = work.findIndex(x => x.id === edId); const nb = work[k + 1] || work[k - 1]; work.splice(k, 1); save(); $('ed').classList.remove('open'); typeset(nb && nb.id); });
+// 〔〕でかこむ：解説で選んだ字の前後に〔 〕。選んだのが〔…〕なら外す。何も選んでいなければ〔〕を入れて、中にカーソル
+function edKakomu() {
+  const ta = $('e1'); let a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+  while (a < b && /\s/.test(v[a])) a++; while (b > a && /\s/.test(v[b - 1])) b--;   // 前後の空白はふくめない
+  let s = v.slice(a, b), out, caret;
+  if (s.length >= 2 && s[0] === '〔' && s[s.length - 1] === '〕') { out = s.slice(1, -1); caret = a + out.length; }
+  else if (v[a - 1] === '〔' && v[b] === '〕' && s) { a--; b++; out = s; caret = a + out.length; }
+  else { out = '〔' + s + '〕'; caret = s ? a + out.length : a + 1; }
+  ta.focus(); ta.setSelectionRange(a, b);
+  if (!document.execCommand || !document.execCommand('insertText', false, out)) ta.setRangeText(out, a, b, 'end');   // insertText なら Ctrl+Z でもどせる
+  ta.setSelectionRange(caret, caret);
+}
+$('edKk').onmousedown = e => e.preventDefault();   // 押しても、選んだところが消えないように
+$('edKk').onclick = edKakomu;
+$('e1').addEventListener('keydown', e => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyK') { e.preventDefault(); edKakomu(); } });
 // ✂ここで分ける：解説のカーソルから後ろを新しい語に（頭が「漢字＋カタカナ」なら見出し・読みに）
 $('edSplit').onclick = () => {
   const ta = $('e1'), pos = ta.selectionStart, t = ta.value;
