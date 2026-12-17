@@ -587,7 +587,7 @@ if (!BK) {                                              // 本が選ばれてい
   const shown = b => !b.hide || SEC;
   const bigs = Object.values(BOOKS).map(b => b.tobira && b.tobira.tate && b.tobira.style !== 'karakusa' ? b.tobira.big : '').join('');
   if (bigs) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=' + encodeURIComponent(bigs) + '&display=swap'; document.head.appendChild(l); }
-  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.61</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
+  document.body.innerHTML = '<main class="shelf"><h1>辞書の本棚 <small style="font-size:.45em;opacity:.55">v0.1.62</small></h1><p class="sl">国立国会図書館デジタルコレクションの古い辞書を、縦書きで読めるようにしたものです。</p>' +
     '<div class="xs"><input type="search" id="xq" placeholder="ぜんぶの本の見出しを探す（旧字・新字どちらでも）" aria-label="ぜんぶの本の見出しを探す"><select id="xm" aria-label="見出しの合わせかた" title="記号でも：*かつ＝後方　とん*＝前方　=かつ＝完全"><option value="p">部分</option><option value="f">前方</option><option value="b">後方</option><option value="e">完全</option></select><span id="xc"></span></div><div id="xr"></div>' +
     '<div class="books">' +
     Object.entries(BOOKS).filter(([id, b]) => shown(b)).map(([id, b]) => '<a class="sbook" href="?book=' + e(id) + '" style="--c:' + e(b.color || '#6b2a2a') + '"><span class="cov"><span class="cvp">' + cover(id, b) + '</span></span>' +
@@ -635,7 +635,7 @@ if (!BK) {                                              // 本が選ばれてい
   break main;
 }
 const EDIT = true;
-const VER = '0.1.61';
+const VER = '0.1.62';
 document.body.classList.toggle('view', !EDIT);
 const HEAD = ['見出し語','解説','確認','要確認','備考','ジャンル','ことばのタイプ','元の言語','年代の目安','今の使われ方','AIメモ','底本ページ','読み','コマ','面'].concat((BK.extra || []).map(e => e.name));
 const GENRES = ['食べもの','おしゃれ','学生・教育','花柳界・遊興','演劇・映画・芸能','新聞・出版・印刷','経済・商業','政治・外交・法律','軍事・戦争','社会運動・労働','哲学・思想・心理','文学・美術','音楽・舞踏','科学・技術','医学・健康','交通・乗りもの','通信・電気','スポーツ・遊び','恋愛・性・結婚','宗教・神話','女性・婦人問題','犯罪・警察','生活・道具','都市・建築・地名','動植物・自然','人物評・あだ名','一般語・言いまわし'];
@@ -1983,12 +1983,13 @@ function readEd() {
   }
   return f;
 }
-function edSave(reopen = true) {
-  const r = work.find(x => x.id === edId); if (!r) return;
-  const f = readEd(); if (f.join('\u0001') === r.f.join('\u0001')) return;
+function edSave(reopen = true, goId) {   // goId：組みなおしたあとに、とぶ語（なければ今の語）
+  const r = work.find(x => x.id === edId); if (!r) return false;
+  const f = readEd(); if (f.join('\u0001') === r.f.join('\u0001')) return false;
   fsIndex(); const fz = fsById.get(edId);
   r.f = f; if (fz) { Object.assign(fz, fsKeyOf(r)); fsSave(); }
-  save(); typeset(edId); if (reopen) setTimeout(() => openEd(edId), 30);
+  save(); typeset(goId != null ? goId : edId); if (reopen) setTimeout(() => openEd(edId), 30);
+  return true;
 }
 // 元のページの画像を、編集の窓のとなりに出す
 function edShowImg() {
@@ -2000,10 +2001,14 @@ function edShowImg() {
 $('edImg').onclick = () => { if ($('pv').classList.contains('side') && $('pv').classList.contains('open')) { $('pv').classList.remove('open', 'side'); return; } edShowImg(); };
 // 「確認した」：確認を「済」にして保存し、次の要確認の語へ
 $('edChk').onclick = () => {
-  $('e2').value = '済'; edSave(false);
-  const k = work.findIndex(x => x.id === edId);
-  const nx = work.slice(k + 1).find(r => isChk(r.f));
-  if (nx) { openEd(nx.id); jump(nx.id); } else openEd(edId);
+  // 次の要確認を先にさがしてから保存する。保存のあとの組みなおしで、今の語へ引きもどされないように、とび先を次の語にしておく
+  const k = work.findIndex(x => x.id === edId), shown = new Set(list.map(r => r.id));
+  const nx = work.slice(k + 1).find(r => r.id !== edId && isChk(r.f) && shown.has(r.id)) || work.slice(k + 1).find(r => r.id !== edId && isChk(r.f));
+  const cur = edId;
+  $('e2').value = '済';
+  const changed = edSave(false, nx ? nx.id : cur);
+  if (nx) { jumpTo = nx.id; openEd(nx.id); if (!changed) jump(nx.id); }
+  else { openEd(cur); dlg('確認した', '<p>この先に、要確認の語はもうありません。</p>', [['閉じる', 'pri', () => {}]]); }
 };
 $('edSave').onclick = () => edSave();
 $('edClose').onclick = () => { $('ed').classList.remove('open'); $('pv').classList.remove('side', 'open'); };
